@@ -23,6 +23,39 @@
             <trans-unit id="entry.hits">
                 <source>Hits</source>
             </trans-unit>
+            <trans-unit id="filter.allSites">
+                <source>All sites</source>
+            </trans-unit>
+            <trans-unit id="filter.dateFrom">
+                <source>From</source>
+            </trans-unit>
+            <trans-unit id="filter.dateTo">
+                <source>To</source>
+            </trans-unit>
+            <trans-unit id="filter.apply">
+                <source>Apply</source>
+            </trans-unit>
+            <trans-unit id="entries.total">
+                <source>entries found</source>
+            </trans-unit>
+            <trans-unit id="entries.showing">
+                <source>Showing</source>
+            </trans-unit>
+            <trans-unit id="entries.empty">
+                <source>No 404 errors recorded yet.</source>
+            </trans-unit>
+            <trans-unit id="action.deleteAll">
+                <source>Delete all</source>
+            </trans-unit>
+            <trans-unit id="action.deleteAll.confirm">
+                <source>Delete all entries? This cannot be undone.</source>
+            </trans-unit>
+            <trans-unit id="action.deleteSelected">
+                <source>Delete selected</source>
+            </trans-unit>
+            <trans-unit id="action.selectAll">
+                <source>Select all</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

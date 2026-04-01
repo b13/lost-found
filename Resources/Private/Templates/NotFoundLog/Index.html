@@ -1,0 +1,154 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+      xmlns:core="http://typo3.org/ns/TYPO3/CMS/Core/ViewHelpers"
+      data-namespace-typo3-fluid="true">
+
+<f:be.pageRenderer />
+
+<f:form action="handleRequest" method="post" additionalAttributes="{enctype: 'application/x-www-form-urlencoded'}">
+    <f:form.hidden name="returnUrl" value="{f:uri.action()}" />
+
+    <!-- Filter bar -->
+    <div class="module-docheader-bar module-docheader-bar-search t3js-module-docheader-bar t3js-module-docheader-bar-search">
+        <div class="module-docheader-bar-column-left">
+            <div class="form-inline">
+                <!-- Site filter -->
+                <div class="form-group me-2">
+                    <label class="form-label" for="filter-site">
+                        <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.site"/>
+                    </label>
+                    <f:uri.action action="handleRequest" additionalParams="{siteIdentifier: '{demand.siteIdentifier}', dateFrom: '{demand.dateFrom}', dateTo: '{demand.dateTo}'}" />
+                    <select id="filter-site" name="siteIdentifier" class="form-select form-select-sm"
+                            onchange="this.form.submit()">
+                        <option value=""><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.allSites"/></option>
+                        <f:for each="{sites}" as="site">
+                            <option value="{site}" <f:if condition="{demand.siteIdentifier} == '{site}'">selected="selected"</f:if>>{site}</option>
+                        </f:for>
+                    </select>
+                </div>
+                <!-- Date from -->
+                <div class="form-group me-2">
+                    <label class="form-label" for="filter-date-from">
+                        <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.dateFrom"/>
+                    </label>
+                    <input id="filter-date-from" type="date" name="dateFrom" class="form-control form-control-sm"
+                           value="{demand.dateFrom}"/>
+                </div>
+                <!-- Date to -->
+                <div class="form-group me-2">
+                    <label class="form-label" for="filter-date-to">
+                        <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.dateTo"/>
+                    </label>
+                    <input id="filter-date-to" type="date" name="dateTo" class="form-control form-control-sm"
+                           value="{demand.dateTo}"/>
+                </div>
+                <button type="submit" class="btn btn-default btn-sm">
+                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.apply"/>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary bar -->
+    <div class="row mb-3 mt-3">
+        <div class="col">
+            <f:if condition="{total} > 0">
+                <f:then>
+                    <span class="badge bg-warning text-dark">
+                        {total} <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entries.total"/>
+                    </span>
+                    &nbsp;
+                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entries.showing"/>
+                    {pagination.startRecord}–{pagination.endRecord}
+                </f:then>
+                <f:else>
+                    <span class="text-muted">
+                        <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entries.empty"/>
+                    </span>
+                </f:else>
+            </f:if>
+        </div>
+        <div class="col-auto">
+            <f:if condition="{total} > 0">
+                <button type="submit" name="action" value="deleteAll" class="btn btn-danger btn-sm"
+                        onclick="return confirm('{f:translate(key: \'LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.deleteAll.confirm\')}')">
+                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.deleteAll"/>
+                </button>
+            </f:if>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <f:if condition="{entries}">
+        <table class="table table-striped table-hover table-sm">
+            <thead>
+                <tr>
+                    <th class="col-shrink">
+                        <input type="checkbox" class="form-check-input" id="select-all"
+                               title="{f:translate(key: 'LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.selectAll')}"
+                               onclick="document.querySelectorAll('input[name=\'selected[]\']').forEach(cb => cb.checked = this.checked)"/>
+                    </th>
+                    <th><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.url"/></th>
+                    <th><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.referrer"/></th>
+                    <th><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.site"/></th>
+                    <th><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.tstamp"/></th>
+                </tr>
+            </thead>
+            <tbody>
+                <f:for each="{entries}" as="entry">
+                    <tr>
+                        <td>
+                            <input type="checkbox" class="form-check-input" name="selected[]" value="{entry.uid}"/>
+                        </td>
+                        <td class="text-break">
+                            <span title="{entry.url}">{entry.url -> f:format.crop(maxCharacters: 80, append: '…')}</span>
+                        </td>
+                        <td class="text-break">
+                            <f:if condition="{entry.referrer}">
+                                <span title="{entry.referrer}">{entry.referrer -> f:format.crop(maxCharacters: 60, append: '…')}</span>
+                            </f:if>
+                        </td>
+                        <td>{entry.site_identifier}</td>
+                        <td class="text-nowrap">
+                            <f:format.date format="d.m.Y H:i" date="{entry.tstamp -> f:format.date(format: 'U')}"/>
+                        </td>
+                    </tr>
+                </f:for>
+            </tbody>
+        </table>
+
+        <!-- Bulk delete selected -->
+        <div class="mb-3">
+            <button type="submit" name="action" value="deleteSelected" class="btn btn-warning btn-sm">
+                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.deleteSelected"/>
+            </button>
+        </div>
+
+        <!-- Pagination -->
+        <f:if condition="{pagination.numberOfPages} > 1">
+            <nav>
+                <ul class="pagination pagination-sm">
+                    <f:if condition="{pagination.hasLessPages}">
+                        <li class="page-item">
+                            <a class="page-link" href="{f:uri.action(action: 'handleRequest', additionalParams: {page: pagination.previousPage, siteIdentifier: demand.siteIdentifier, dateFrom: demand.dateFrom, dateTo: demand.dateTo})}">
+                                &laquo;
+                            </a>
+                        </li>
+                    </f:if>
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            {pagination.current} / {pagination.numberOfPages}
+                        </span>
+                    </li>
+                    <f:if condition="{pagination.hasMorePages}">
+                        <li class="page-item">
+                            <a class="page-link" href="{f:uri.action(action: 'handleRequest', additionalParams: {page: pagination.nextPage, siteIdentifier: demand.siteIdentifier, dateFrom: demand.dateFrom, dateTo: demand.dateTo})}">
+                                &raquo;
+                            </a>
+                        </li>
+                    </f:if>
+                </ul>
+            </nav>
+        </f:if>
+    </f:if>
+</f:form>
+</html>

@@ -30,6 +30,50 @@
                 <source>Hits</source>
                 <target>Treffer</target>
             </trans-unit>
+            <trans-unit id="filter.allSites">
+                <source>All sites</source>
+                <target>Alle Seiten</target>
+            </trans-unit>
+            <trans-unit id="filter.dateFrom">
+                <source>From</source>
+                <target>Von</target>
+            </trans-unit>
+            <trans-unit id="filter.dateTo">
+                <source>To</source>
+                <target>Bis</target>
+            </trans-unit>
+            <trans-unit id="filter.apply">
+                <source>Apply</source>
+                <target>Anwenden</target>
+            </trans-unit>
+            <trans-unit id="entries.total">
+                <source>entries found</source>
+                <target>Einträge gefunden</target>
+            </trans-unit>
+            <trans-unit id="entries.showing">
+                <source>Showing</source>
+                <target>Angezeigt</target>
+            </trans-unit>
+            <trans-unit id="entries.empty">
+                <source>No 404 errors recorded yet.</source>
+                <target>Noch keine 404-Fehler aufgezeichnet.</target>
+            </trans-unit>
+            <trans-unit id="action.deleteAll">
+                <source>Delete all</source>
+                <target>Alle löschen</target>
+            </trans-unit>
+            <trans-unit id="action.deleteAll.confirm">
+                <source>Delete all entries? This cannot be undone.</source>
+                <target>Alle Einträge löschen? Dies kann nicht rückgängig gemacht werden.</target>
+            </trans-unit>
+            <trans-unit id="action.deleteSelected">
+                <source>Delete selected</source>
+                <target>Auswahl löschen</target>
+            </trans-unit>
+            <trans-unit id="action.selectAll">
+                <source>Select all</source>
+                <target>Alle auswählen</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>
