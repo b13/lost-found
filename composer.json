@@ -1,0 +1,40 @@
+{
+  "name": "b13/link-monitor",
+  "type": "typo3-cms-extension",
+  "description": "404 Tracking Extension for TYPO3",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": "^8.2",
+    "typo3/cms-core": "^13.4 || ^14.0"
+  },
+  "require-dev": {
+    "typo3/testing-framework": "^9.0",
+    "phpunit/phpunit": "^11.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "B13\\LinkMonitor\\": "Classes/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "B13\\LinkMonitor\\Tests\\": "Tests/"
+    }
+  },
+  "config": {
+    "vendor-dir": ".Build/vendor",
+    "bin-dir": ".Build/bin",
+    "allow-plugins": {
+      "typo3/class-alias-loader": true,
+      "typo3/cms-composer-installers": true
+    }
+  },
+  "extra": {
+    "typo3/cms": {
+      "extension-key": "link_monitor",
+      "cms-package-dir": "{$vendor-dir}/typo3/cms",
+      "web-dir": ".Build/Web",
+      "app-dir": ".Build"
+    }
+  }
+}
