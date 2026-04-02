@@ -44,6 +44,9 @@
             <trans-unit id="filter.apply">
                 <source>Apply</source>
             </trans-unit>
+            <trans-unit id="filter.reset">
+                <source>Reset</source>
+            </trans-unit>
             <trans-unit id="entries.total">
                 <source>entries found</source>
             </trans-unit>

@@ -58,6 +58,10 @@
                 <source>Apply</source>
                 <target>Anwenden</target>
             </trans-unit>
+            <trans-unit id="filter.reset">
+                <source>Reset</source>
+                <target>Zurücksetzen</target>
+            </trans-unit>
             <trans-unit id="entries.total">
                 <source>entries found</source>
                 <target>Einträge gefunden</target>
