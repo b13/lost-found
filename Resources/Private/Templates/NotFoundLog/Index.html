@@ -7,7 +7,6 @@
 
     <h1><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:module.title"/></h1>
 
-    <!-- Filter form (also wraps table for bulk-delete POST actions) -->
     <form method="post" action="{moduleUrl}">
         <input type="hidden" name="returnUrl" value="{requestUri}"/>
 
@@ -23,6 +22,14 @@
                         <option value="{site}" <f:if condition="{demand.siteIdentifier} == '{site}'">selected="selected"</f:if>>{site}</option>
                     </f:for>
                 </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="filter-referrer">
+                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.referrer"/>
+                </label>
+                <input id="filter-referrer" type="text" name="referrer" class="form-control"
+                       value="{demand.referrer}"
+                       placeholder="{f:translate(key: 'LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.referrerPlaceholder')}"/>
             </div>
             <div class="form-group">
                 <label class="form-label" for="filter-date-from">
@@ -42,7 +49,7 @@
                 <button type="submit" class="btn btn-default">
                     <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.apply"/>
                 </button>
-                <f:if condition="{demand.siteIdentifier} || {demand.dateFrom} || {demand.dateTo}">
+                <f:if condition="{demand.siteIdentifier} || {demand.referrer} || {demand.dateFrom} || {demand.dateTo}">
                     <a href="{moduleUrl}" class="btn btn-link">
                         <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.reset"/>
                     </a>
@@ -51,16 +58,21 @@
         </div>
 
         <!-- Summary / bulk-delete bar -->
-        <div class="row mb-3 mt-3">
+        <div class="row mb-3 mt-3 align-items-center">
             <div class="col">
-                <f:if condition="{total} > 0">
+                <f:if condition="{totalUrls} > 0">
                     <f:then>
                         <span class="badge bg-warning text-dark">
-                            {total} <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entries.total"/>
+                            {totalUrls} <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entries.totalUrls"/>
+                        </span>
+                        <span class="badge bg-secondary ms-1">
+                            {totalHits} <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entries.totalHits"/>
                         </span>
                         &nbsp;
-                        <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entries.showing"/>
-                        {pagination.startRecord}–{pagination.endRecord}
+                        <span class="text-muted small">
+                            <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entries.showing"/>
+                            {pagination.startRecord}–{pagination.endRecord}
+                        </span>
                     </f:then>
                     <f:else>
                         <span class="text-muted">
@@ -70,7 +82,7 @@
                 </f:if>
             </div>
             <div class="col-auto">
-                <f:if condition="{total} > 0">
+                <f:if condition="{totalUrls} > 0">
                     <button type="submit" name="action" value="deleteAll" class="btn btn-danger btn-sm"
                             onclick="return confirm('{f:translate(key: \'LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.deleteAll.confirm\')}')">
                         <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.deleteAll"/>
@@ -89,13 +101,40 @@
                                 <span class="form-check form-check-type-toggle">
                                     <input type="checkbox" class="form-check-input" id="select-all"
                                            title="{f:translate(key: 'LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.selectAll')}"
-                                           onclick="document.querySelectorAll('input[name=\'selected[]\']').forEach(cb => cb.checked = this.checked)"/>
+                                           onclick="document.querySelectorAll('input[name=\'selectedUrls[]\']').forEach(cb => cb.checked = this.checked)"/>
                                 </span>
                             </th>
-                            <th><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.url"/></th>
-                            <th><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.referrer"/></th>
+                            <th>
+                                <a href="{sortHeaders.hit_count.url}" class="{f:if(condition: sortHeaders.hit_count.isActive, then: 'text-primary fw-bold')}">
+                                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.hitCount"/>
+                                    <f:if condition="{sortHeaders.hit_count.isActive}">
+                                        <f:if condition="{sortHeaders.hit_count.direction} == 'DESC'">↓</f:if>
+                                        <f:if condition="{sortHeaders.hit_count.direction} == 'ASC'">↑</f:if>
+                                    </f:if>
+                                </a>
+                            </th>
+                            <th>
+                                <a href="{sortHeaders.url.url}" class="{f:if(condition: sortHeaders.url.isActive, then: 'text-primary fw-bold')}">
+                                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.url"/>
+                                    <f:if condition="{sortHeaders.url.isActive}">
+                                        <f:if condition="{sortHeaders.url.direction} == 'DESC'">↓</f:if>
+                                        <f:if condition="{sortHeaders.url.direction} == 'ASC'">↑</f:if>
+                                    </f:if>
+                                </a>
+                            </th>
                             <th><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.site"/></th>
-                            <th class="col-datetime"><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.tstamp"/></th>
+                            <th class="col-datetime">
+                                <a href="{sortHeaders.last_seen.url}" class="{f:if(condition: sortHeaders.last_seen.isActive, then: 'text-primary fw-bold')}">
+                                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.lastSeen"/>
+                                    <f:if condition="{sortHeaders.last_seen.isActive}">
+                                        <f:if condition="{sortHeaders.last_seen.direction} == 'DESC'">↓</f:if>
+                                        <f:if condition="{sortHeaders.last_seen.direction} == 'ASC'">↑</f:if>
+                                    </f:if>
+                                </a>
+                            </th>
+                            <th class="col-datetime">
+                                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.firstSeen"/>
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
@@ -103,20 +142,23 @@
                             <tr>
                                 <td class="col-checkbox">
                                     <span class="form-check form-check-type-toggle">
-                                        <input type="checkbox" class="form-check-input" name="selected[]" value="{entry.uid}"/>
+                                        <input type="checkbox" class="form-check-input" name="selectedUrls[]" value="{entry.url}"/>
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{f:if(condition: '{entry.hit_count} > 10', then: 'danger', else: f:if(condition: '{entry.hit_count} > 3', then: 'warning text-dark', else: 'secondary'))}">
+                                        {entry.hit_count}
                                     </span>
                                 </td>
                                 <td class="col-path">
-                                    <span title="{entry.url}">{entry.url -> f:format.crop(maxCharacters: 80, append: '…')}</span>
-                                </td>
-                                <td class="col-path">
-                                    <f:if condition="{entry.referrer}">
-                                        <span title="{entry.referrer}">{entry.referrer -> f:format.crop(maxCharacters: 60, append: '…')}</span>
-                                    </f:if>
+                                    <span title="{entry.url}">{entry.url -> f:format.crop(maxCharacters: 100, append: '…')}</span>
                                 </td>
                                 <td>{entry.site_identifier}</td>
                                 <td class="col-datetime text-nowrap">
-                                    <f:format.date format="d.m.Y H:i">{entry.tstamp}</f:format.date>
+                                    <f:format.date format="d.m.Y H:i">{entry.last_seen}</f:format.date>
+                                </td>
+                                <td class="col-datetime text-nowrap">
+                                    <f:format.date format="d.m.Y H:i">{entry.first_seen}</f:format.date>
                                 </td>
                             </tr>
                         </f:for>
@@ -126,7 +168,7 @@
 
             <!-- Bulk delete selected -->
             <div class="mb-3">
-                <button type="submit" name="action" value="deleteSelected" class="btn btn-warning btn-sm">
+                <button type="submit" name="action" value="deleteSelectedUrls" class="btn btn-warning btn-sm">
                     <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.deleteSelected"/>
                 </button>
             </div>

@@ -13,6 +13,7 @@ namespace B13\LinkMonitor\Repository;
 
 use Doctrine\DBAL\ParameterType;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 
 class NotFoundRepository
 {
@@ -22,20 +23,56 @@ class NotFoundRepository
         protected readonly ConnectionPool $connectionPool,
     ) {}
 
-    public function findByDemand(Demand $demand): array
+    /**
+     * Returns rows grouped by (url, site_identifier) with hit_count, last_seen, first_seen.
+     * Ordered and paginated according to the Demand.
+     */
+    public function findByDemandGrouped(Demand $demand): array
     {
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        $qb->select('*')
+        $qb->selectLiteral(
+            'url',
+            'site_identifier',
+            'COUNT(*) AS hit_count',
+            'MAX(tstamp) AS last_seen',
+            'MIN(tstamp) AS first_seen'
+        )
             ->from(self::TABLE_NAME)
-            ->orderBy('tstamp', 'DESC')
+            ->groupBy('url', 'site_identifier')
             ->setFirstResult($demand->getOffset())
             ->setMaxResults($demand->limit);
 
         $this->applyFilters($qb, $demand);
+        $this->applyGroupedOrder($qb, $demand);
 
         return $qb->executeQuery()->fetchAllAssociative();
     }
 
+    /**
+     * Counts distinct (url, site_identifier) combinations matching the demand filters.
+     */
+    public function countUrlsByDemand(Demand $demand): int
+    {
+        // Use a subquery via native SQL: COUNT(*) FROM (SELECT … GROUP BY) AS sub
+        $innerQb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $innerQb->selectLiteral('1')
+            ->from(self::TABLE_NAME)
+            ->groupBy('url', 'site_identifier');
+        $this->applyFilters($innerQb, $demand);
+
+        $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
+        $innerSql = $innerQb->getSQL();
+        $result = $connection->executeQuery(
+            'SELECT COUNT(*) FROM (' . $innerSql . ') AS grp_count',
+            $innerQb->getParameters(),
+            $innerQb->getParameterTypes()
+        );
+        return (int)$result->fetchOne();
+    }
+
+    /**
+     * Counts all individual entries (for the "X hits total" summary).
+     */
     public function countByDemand(Demand $demand): int
     {
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
@@ -55,19 +92,31 @@ class NotFoundRepository
             ->fetchFirstColumn();
     }
 
+    /**
+     * Deletes all entries for the given URL values (used when deleting grouped rows).
+     */
+    public function deleteByUrls(array $urls): void
+    {
+        if ($urls === []) {
+            return;
+        }
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $qb->delete(self::TABLE_NAME)
+            ->where(
+                $qb->expr()->in('url', $qb->createNamedParameter($urls, \Doctrine\DBAL\ArrayParameterType::STRING))
+            )
+            ->executeStatement();
+    }
+
     public function deleteByUids(array $uids): void
     {
         if ($uids === []) {
             return;
         }
-        $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
-        $qb = $connection->createQueryBuilder();
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $qb->delete(self::TABLE_NAME)
             ->where(
-                $qb->expr()->in(
-                    'uid',
-                    array_map('intval', $uids)
-                )
+                $qb->expr()->in('uid', array_map('intval', $uids))
             )
             ->executeStatement();
     }
@@ -82,11 +131,16 @@ class NotFoundRepository
         }
     }
 
-    private function applyFilters(\TYPO3\CMS\Core\Database\Query\QueryBuilder $qb, Demand $demand): void
+    private function applyFilters(QueryBuilder $qb, Demand $demand): void
     {
         if ($demand->siteIdentifier !== '') {
             $qb->andWhere(
                 $qb->expr()->eq('site_identifier', $qb->createNamedParameter($demand->siteIdentifier))
+            );
+        }
+        if ($demand->referrer !== '') {
+            $qb->andWhere(
+                $qb->expr()->like('referrer', $qb->createNamedParameter('%' . $demand->referrer . '%'))
             );
         }
         $dateFrom = $demand->getDateFromTimestamp();
@@ -100,6 +154,22 @@ class NotFoundRepository
             $qb->andWhere(
                 $qb->expr()->lte('tstamp', $qb->createNamedParameter($dateTo, ParameterType::INTEGER))
             );
+        }
+    }
+
+    private function applyGroupedOrder(QueryBuilder $qb, Demand $demand): void
+    {
+        // Map demand orderField to the actual SQL alias used in GROUP BY query
+        $fieldMap = [
+            'hit_count' => 'hit_count',
+            'last_seen' => 'last_seen',
+            'url' => 'url',
+        ];
+        $orderField = $fieldMap[$demand->orderField] ?? 'hit_count';
+        $qb->orderBy($orderField, $demand->orderDirection);
+        // Secondary sort for stable ordering
+        if ($orderField !== 'last_seen') {
+            $qb->addOrderBy('last_seen', 'DESC');
         }
     }
 }

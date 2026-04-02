@@ -36,7 +36,6 @@ final class NotFoundLogController
 
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
     {
-        // Handle bulk-delete POST action before rendering
         if ($request->getMethod() === 'POST') {
             return $this->handlePostAction($request);
         }
@@ -44,8 +43,9 @@ final class NotFoundLogController
         $view = $this->moduleTemplateFactory->create($request);
         $demand = Demand::fromRequest($request);
 
-        $entries = $this->repository->findByDemand($demand);
-        $total = $this->repository->countByDemand($demand);
+        $entries = $this->repository->findByDemandGrouped($demand);
+        $totalUrls = $this->repository->countUrlsByDemand($demand);
+        $totalHits = $this->repository->countByDemand($demand);
         $sites = $this->repository->findDistinctSiteIdentifiers();
 
         $view->setTitle(
@@ -57,14 +57,17 @@ final class NotFoundLogController
 
         $this->registerDocHeaderButtons($view, $requestUri);
 
-        $pagination = $this->buildPagination($demand, $total, $moduleUrl);
+        $pagination = $this->buildPagination($demand, $totalUrls, $moduleUrl);
+        $sortHeaders = $this->buildSortHeaders($demand, $moduleUrl);
 
         $view->assignMultiple([
             'entries' => $entries,
             'demand' => $demand,
             'sites' => $sites,
             'pagination' => $pagination,
-            'total' => $total,
+            'sortHeaders' => $sortHeaders,
+            'totalUrls' => $totalUrls,
+            'totalHits' => $totalHits,
             'moduleUrl' => $moduleUrl,
             'requestUri' => $requestUri,
         ]);
@@ -78,10 +81,10 @@ final class NotFoundLogController
         $action = (string)($body['action'] ?? '');
         $returnUrl = (string)($body['returnUrl'] ?? '');
 
-        if ($action === 'deleteSelected') {
-            $uids = array_map('intval', (array)($body['selected'] ?? []));
-            if ($uids !== []) {
-                $this->repository->deleteByUids($uids);
+        if ($action === 'deleteSelectedUrls') {
+            $urls = array_filter((array)($body['selectedUrls'] ?? []));
+            if ($urls !== []) {
+                $this->repository->deleteByUrls($urls);
             }
         } elseif ($action === 'deleteAll') {
             $siteIdentifier = (string)($body['siteIdentifier'] ?? '');
@@ -91,32 +94,60 @@ final class NotFoundLogController
         return new \TYPO3\CMS\Core\Http\RedirectResponse($returnUrl ?: '/typo3/module/site/link-monitor');
     }
 
-    private function buildPagination(Demand $demand, int $total, string $moduleUrl): array
+    private function buildPagination(Demand $demand, int $totalUrls, string $moduleUrl): array
     {
-        $numberOfPages = (int)ceil($total / $demand->limit);
-        $endRecord = min($demand->getOffset() + $demand->limit, $total);
+        $numberOfPages = max(1, (int)ceil($totalUrls / $demand->limit));
+        $endRecord = min($demand->getOffset() + $demand->limit, $totalUrls);
 
-        $filterParams = array_filter([
-            'siteIdentifier' => $demand->siteIdentifier,
-            'dateFrom' => $demand->dateFrom,
-            'dateTo' => $demand->dateTo,
-        ]);
+        $baseParams = $demand->getFilterParams() + [
+            'orderField' => $demand->orderField,
+            'orderDirection' => $demand->orderDirection,
+        ];
 
         $pagination = [
             'current' => $demand->page,
             'numberOfPages' => $numberOfPages,
             'hasLessPages' => $demand->page > 1,
             'hasMorePages' => $demand->page < $numberOfPages,
-            'startRecord' => $total > 0 ? $demand->getOffset() + 1 : 0,
+            'startRecord' => $totalUrls > 0 ? $demand->getOffset() + 1 : 0,
             'endRecord' => $endRecord,
         ];
         if ($demand->page < $numberOfPages) {
-            $pagination['nextPageUrl'] = $moduleUrl . '&' . http_build_query($filterParams + ['page' => $demand->page + 1]);
+            $pagination['nextPageUrl'] = $moduleUrl . '&' . http_build_query($baseParams + ['page' => $demand->page + 1]);
         }
         if ($demand->page > 1) {
-            $pagination['previousPageUrl'] = $moduleUrl . '&' . http_build_query($filterParams + ['page' => $demand->page - 1]);
+            $pagination['previousPageUrl'] = $moduleUrl . '&' . http_build_query($baseParams + ['page' => $demand->page - 1]);
         }
         return $pagination;
+    }
+
+    /**
+     * Builds sort header URLs for each sortable column.
+     * Clicking the same column toggles ASC/DESC; clicking a new column defaults to DESC.
+     */
+    private function buildSortHeaders(Demand $demand, string $moduleUrl): array
+    {
+        $filterParams = $demand->getFilterParams();
+        $headers = [];
+
+        foreach (Demand::ALLOWED_ORDER_FIELDS as $field) {
+            $isActive = $demand->orderField === $field;
+            if ($isActive) {
+                $nextDirection = $demand->orderDirection === 'DESC' ? 'ASC' : 'DESC';
+            } else {
+                $nextDirection = 'DESC'; // default when switching to a new column
+            }
+            $headers[$field] = [
+                'url' => $moduleUrl . '&' . http_build_query($filterParams + [
+                    'orderField' => $field,
+                    'orderDirection' => $nextDirection,
+                ]),
+                'isActive' => $isActive,
+                'direction' => $demand->orderDirection,
+            ];
+        }
+
+        return $headers;
     }
 
     private function registerDocHeaderButtons(ModuleTemplate $view, string $requestUri): void

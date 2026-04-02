@@ -38,13 +38,25 @@
                 <source>Date</source>
                 <target>Datum</target>
             </trans-unit>
-            <trans-unit id="entry.hits">
+            <trans-unit id="entry.hitCount">
                 <source>Hits</source>
                 <target>Treffer</target>
+            </trans-unit>
+            <trans-unit id="entry.lastSeen">
+                <source>Last seen</source>
+                <target>Zuletzt gesehen</target>
+            </trans-unit>
+            <trans-unit id="entry.firstSeen">
+                <source>First seen</source>
+                <target>Zuerst gesehen</target>
             </trans-unit>
             <trans-unit id="filter.allSites">
                 <source>All sites</source>
                 <target>Alle Seiten</target>
+            </trans-unit>
+            <trans-unit id="filter.referrerPlaceholder">
+                <source>e.g. example.com</source>
+                <target>z.B. example.com</target>
             </trans-unit>
             <trans-unit id="filter.dateFrom">
                 <source>From</source>
@@ -62,9 +74,13 @@
                 <source>Reset</source>
                 <target>Zurücksetzen</target>
             </trans-unit>
-            <trans-unit id="entries.total">
-                <source>entries found</source>
-                <target>Einträge gefunden</target>
+            <trans-unit id="entries.totalUrls">
+                <source>unique URLs</source>
+                <target>eindeutige URLs</target>
+            </trans-unit>
+            <trans-unit id="entries.totalHits">
+                <source>hits total</source>
+                <target>Treffer gesamt</target>
             </trans-unit>
             <trans-unit id="entries.showing">
                 <source>Showing</source>

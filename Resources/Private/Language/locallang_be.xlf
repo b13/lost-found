@@ -29,11 +29,20 @@
             <trans-unit id="entry.tstamp">
                 <source>Date</source>
             </trans-unit>
-            <trans-unit id="entry.hits">
+            <trans-unit id="entry.hitCount">
                 <source>Hits</source>
+            </trans-unit>
+            <trans-unit id="entry.lastSeen">
+                <source>Last seen</source>
+            </trans-unit>
+            <trans-unit id="entry.firstSeen">
+                <source>First seen</source>
             </trans-unit>
             <trans-unit id="filter.allSites">
                 <source>All sites</source>
+            </trans-unit>
+            <trans-unit id="filter.referrerPlaceholder">
+                <source>e.g. example.com</source>
             </trans-unit>
             <trans-unit id="filter.dateFrom">
                 <source>From</source>
@@ -47,8 +56,11 @@
             <trans-unit id="filter.reset">
                 <source>Reset</source>
             </trans-unit>
-            <trans-unit id="entries.total">
-                <source>entries found</source>
+            <trans-unit id="entries.totalUrls">
+                <source>unique URLs</source>
+            </trans-unit>
+            <trans-unit id="entries.totalHits">
+                <source>hits total</source>
             </trans-unit>
             <trans-unit id="entries.showing">
                 <source>Showing</source>
