@@ -16,6 +16,7 @@ use B13\LinkMonitor\Repository\NotFoundRepository;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ButtonBar;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
@@ -30,6 +31,7 @@ final class NotFoundLogController
         private readonly NotFoundRepository $repository,
         private readonly ModuleTemplateFactory $moduleTemplateFactory,
         private readonly IconFactory $iconFactory,
+        private readonly UriBuilder $uriBuilder,
     ) {}
 
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
@@ -50,14 +52,21 @@ final class NotFoundLogController
             $this->getLanguageService()->sL('LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:module.title')
         );
 
-        $this->registerDocHeaderButtons($view, $request->getAttribute('normalizedParams')->getRequestUri());
+        $moduleUrl = (string)$this->uriBuilder->buildUriFromRoute('site_link_monitor');
+        $requestUri = $request->getAttribute('normalizedParams')->getRequestUri();
+
+        $this->registerDocHeaderButtons($view, $requestUri);
+
+        $pagination = $this->buildPagination($demand, $total, $moduleUrl);
 
         $view->assignMultiple([
             'entries' => $entries,
             'demand' => $demand,
             'sites' => $sites,
-            'pagination' => $this->buildPagination($demand, $total),
+            'pagination' => $pagination,
             'total' => $total,
+            'moduleUrl' => $moduleUrl,
+            'requestUri' => $requestUri,
         ]);
 
         return $view->renderResponse('NotFoundLog/Index');
@@ -82,10 +91,16 @@ final class NotFoundLogController
         return new \TYPO3\CMS\Core\Http\RedirectResponse($returnUrl ?: '/typo3/module/site/link-monitor');
     }
 
-    private function buildPagination(Demand $demand, int $total): array
+    private function buildPagination(Demand $demand, int $total, string $moduleUrl): array
     {
         $numberOfPages = (int)ceil($total / $demand->limit);
         $endRecord = min($demand->getOffset() + $demand->limit, $total);
+
+        $filterParams = array_filter([
+            'siteIdentifier' => $demand->siteIdentifier,
+            'dateFrom' => $demand->dateFrom,
+            'dateTo' => $demand->dateTo,
+        ]);
 
         $pagination = [
             'current' => $demand->page,
@@ -96,10 +111,10 @@ final class NotFoundLogController
             'endRecord' => $endRecord,
         ];
         if ($demand->page < $numberOfPages) {
-            $pagination['nextPage'] = $demand->page + 1;
+            $pagination['nextPageUrl'] = $moduleUrl . '&' . http_build_query($filterParams + ['page' => $demand->page + 1]);
         }
         if ($demand->page > 1) {
-            $pagination['previousPage'] = $demand->page - 1;
+            $pagination['previousPageUrl'] = $moduleUrl . '&' . http_build_query($filterParams + ['page' => $demand->page - 1]);
         }
         return $pagination;
     }

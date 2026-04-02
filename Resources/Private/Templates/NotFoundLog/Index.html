@@ -4,8 +4,8 @@
 
 <f:be.pageRenderer />
 
-<f:form action="handleRequest" method="post" additionalAttributes="{enctype: 'application/x-www-form-urlencoded'}">
-    <f:form.hidden name="returnUrl" value="{f:uri.action()}" />
+<form method="post" action="{moduleUrl}">
+    <input type="hidden" name="returnUrl" value="{requestUri}" />
 
     <!-- Filter bar -->
     <div class="module-docheader-bar module-docheader-bar-search t3js-module-docheader-bar t3js-module-docheader-bar-search">
@@ -16,7 +16,6 @@
                     <label class="form-label" for="filter-site">
                         <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.site"/>
                     </label>
-                    <f:uri.action action="handleRequest" additionalParams="{siteIdentifier: '{demand.siteIdentifier}', dateFrom: '{demand.dateFrom}', dateTo: '{demand.dateTo}'}" />
                     <select id="filter-site" name="siteIdentifier" class="form-select form-select-sm"
                             onchange="this.form.submit()">
                         <option value=""><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.allSites"/></option>
@@ -109,7 +108,7 @@
                         </td>
                         <td>{entry.site_identifier}</td>
                         <td class="text-nowrap">
-                            <f:format.date format="d.m.Y H:i" date="{entry.tstamp -> f:format.date(format: 'U')}"/>
+                            <f:format.date format="d.m.Y H:i">{entry.tstamp}</f:format.date>
                         </td>
                     </tr>
                 </f:for>
@@ -129,26 +128,20 @@
                 <ul class="pagination pagination-sm">
                     <f:if condition="{pagination.hasLessPages}">
                         <li class="page-item">
-                            <a class="page-link" href="{f:uri.action(action: 'handleRequest', additionalParams: {page: pagination.previousPage, siteIdentifier: demand.siteIdentifier, dateFrom: demand.dateFrom, dateTo: demand.dateTo})}">
-                                &laquo;
-                            </a>
+                            <a class="page-link" href="{pagination.previousPageUrl}">&laquo;</a>
                         </li>
                     </f:if>
                     <li class="page-item disabled">
-                        <span class="page-link">
-                            {pagination.current} / {pagination.numberOfPages}
-                        </span>
+                        <span class="page-link">{pagination.current} / {pagination.numberOfPages}</span>
                     </li>
                     <f:if condition="{pagination.hasMorePages}">
                         <li class="page-item">
-                            <a class="page-link" href="{f:uri.action(action: 'handleRequest', additionalParams: {page: pagination.nextPage, siteIdentifier: demand.siteIdentifier, dateFrom: demand.dateFrom, dateTo: demand.dateTo})}">
-                                &raquo;
-                            </a>
+                            <a class="page-link" href="{pagination.nextPageUrl}">&raquo;</a>
                         </li>
                     </f:if>
                 </ul>
             </nav>
         </f:if>
     </f:if>
-</f:form>
+</form>
 </html>
