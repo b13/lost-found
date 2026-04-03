@@ -48,8 +48,12 @@ final readonly class CaptureNotFoundMiddleware implements MiddlewareInterface
         $site = $request->getAttribute('site');
         $siteIdentifier = $site instanceof SiteInterface ? $site->getIdentifier() : '';
 
+        // Strip query string and fragment — TYPO3 routing is path-based, so
+        // /missing?utm_source=google and /missing?ref=twitter are the same broken URL.
+        $uri = $request->getUri()->withQuery('')->withFragment('');
+
         $entry = new NotFoundEntry(
-            url: (string)$request->getUri(),
+            url: (string)$uri,
             referrer: $request->getHeaderLine('Referer'),
             userAgent: $userAgent,
             siteIdentifier: $siteIdentifier,
