@@ -102,6 +102,24 @@ final class NotFoundLogController
     {
         $body = $request->getParsedBody() ?? [];
         $action = (string)($body['action'] ?? '');
+
+        // Filter form uses PRG: build redirect URL via UriBuilder (preserves route + token)
+        if ($action === 'applyFilter') {
+            $filterParams = array_filter([
+                'siteIdentifier' => (string)($body['siteIdentifier'] ?? ''),
+                'referrer' => (string)($body['referrer'] ?? ''),
+                'dateFrom' => (string)($body['dateFrom'] ?? ''),
+                'dateTo' => (string)($body['dateTo'] ?? ''),
+                'orderField' => (string)($body['orderField'] ?? Demand::DEFAULT_ORDER_FIELD),
+                'orderDirection' => (string)($body['orderDirection'] ?? Demand::DEFAULT_ORDER_DIRECTION),
+                'perPage' => (string)($body['perPage'] ?? ''),
+                'groupByReferrer' => (string)($body['groupByReferrer'] ?? ''),
+                'urlFilter' => (string)($body['urlFilter'] ?? ''),
+            ]);
+            $redirectUrl = $this->uriBuilder->buildUriFromRoute('site_link_monitor', $filterParams);
+            return new RedirectResponse((string)$redirectUrl);
+        }
+
         $returnUrl = (string)($body['returnUrl'] ?? '');
 
         if ($action === 'deleteSelectedUrls') {
@@ -114,7 +132,7 @@ final class NotFoundLogController
             $this->repository->deleteAll($siteIdentifier !== '' ? $siteIdentifier : null);
         }
 
-        return new RedirectResponse($returnUrl ?: '/typo3/module/site/link-monitor');
+        return new RedirectResponse($returnUrl ?: (string)$this->uriBuilder->buildUriFromRoute('site_link_monitor'));
     }
 
     private function handleExportCsv(ServerRequestInterface $request): ResponseInterface
