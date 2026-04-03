@@ -20,6 +20,8 @@ use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ButtonBar;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
+use TYPO3\CMS\Core\Http\RedirectResponse;
+use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
@@ -40,34 +42,55 @@ final class NotFoundLogController
             return $this->handlePostAction($request);
         }
 
-        $view = $this->moduleTemplateFactory->create($request);
+        $params = $request->getQueryParams();
+        if (($params['action'] ?? '') === 'exportCsv') {
+            return $this->handleExportCsv($request);
+        }
+
         $demand = Demand::fromRequest($request);
+        $moduleUrl = (string)$this->uriBuilder->buildUriFromRoute('site_link_monitor');
+        $requestUri = $request->getAttribute('normalizedParams')->getRequestUri();
 
         $entries = $this->repository->findByDemandGrouped($demand);
         $totalUrls = $this->repository->countUrlsByDemand($demand);
         $totalHits = $this->repository->countByDemand($demand);
         $sites = $this->repository->findDistinctSiteIdentifiers();
 
+        // Enrich rows with referrer drill-down URL when not grouping by referrer
+        if (!$demand->groupByReferrer) {
+            foreach ($entries as &$entry) {
+                if ((int)($entry['referrer_count'] ?? 0) > 1) {
+                    $entry['referrerDetailUrl'] = $moduleUrl . '&' . http_build_query(
+                        array_merge($demand->getStateParams(), [
+                            'groupByReferrer' => '1',
+                            'urlFilter' => $entry['url'],
+                            'page' => 1,
+                        ])
+                    );
+                }
+            }
+            unset($entry);
+        }
+
+        $view = $this->moduleTemplateFactory->create($request);
         $view->setTitle(
             $this->getLanguageService()->sL('LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:module.title')
         );
 
-        $moduleUrl = (string)$this->uriBuilder->buildUriFromRoute('site_link_monitor');
-        $requestUri = $request->getAttribute('normalizedParams')->getRequestUri();
-
         $this->registerDocHeaderButtons($view, $requestUri);
-
-        $pagination = $this->buildPagination($demand, $totalUrls, $moduleUrl);
-        $sortHeaders = $this->buildSortHeaders($demand, $moduleUrl);
 
         $view->assignMultiple([
             'entries' => $entries,
             'demand' => $demand,
             'sites' => $sites,
-            'pagination' => $pagination,
-            'sortHeaders' => $sortHeaders,
             'totalUrls' => $totalUrls,
             'totalHits' => $totalHits,
+            'pagination' => $this->buildPagination($demand, $totalUrls, $moduleUrl),
+            'sortHeaders' => $this->buildSortHeaders($demand, $moduleUrl),
+            'toggleGroupByReferrerUrl' => $this->buildToggleGroupByReferrerUrl($demand, $moduleUrl),
+            'clearUrlFilterUrl' => $this->buildClearUrlFilterUrl($demand, $moduleUrl),
+            'exportUrl' => $this->buildExportUrl($demand, $moduleUrl),
+            'perPageOptions' => Demand::PER_PAGE_OPTIONS,
             'moduleUrl' => $moduleUrl,
             'requestUri' => $requestUri,
         ]);
@@ -91,63 +114,135 @@ final class NotFoundLogController
             $this->repository->deleteAll($siteIdentifier !== '' ? $siteIdentifier : null);
         }
 
-        return new \TYPO3\CMS\Core\Http\RedirectResponse($returnUrl ?: '/typo3/module/site/link-monitor');
+        return new RedirectResponse($returnUrl ?: '/typo3/module/site/link-monitor');
+    }
+
+    private function handleExportCsv(ServerRequestInterface $request): ResponseInterface
+    {
+        $demand = Demand::fromRequest($request);
+        $entries = $this->repository->findAllByDemandGrouped($demand);
+
+        $bom = "\xEF\xBB\xBF"; // UTF-8 BOM for Excel compatibility
+        $output = $bom;
+
+        if ($demand->groupByReferrer) {
+            $output .= implode(';', ['URL', 'Site', 'Referrer', 'Hits', 'First seen', 'Last seen']) . "\r\n";
+        } else {
+            $output .= implode(';', ['URL', 'Site', 'Hits', 'Distinct referrers', 'First seen', 'Last seen']) . "\r\n";
+        }
+
+        foreach ($entries as $entry) {
+            $row = [
+                '"' . str_replace('"', '""', $entry['url']) . '"',
+                '"' . str_replace('"', '""', $entry['site_identifier']) . '"',
+            ];
+            if ($demand->groupByReferrer) {
+                $row[] = '"' . str_replace('"', '""', $entry['referrer']) . '"';
+            }
+            $row[] = (string)$entry['hit_count'];
+            if (!$demand->groupByReferrer) {
+                $row[] = (string)$entry['referrer_count'];
+            }
+            $row[] = date('d.m.Y H:i', (int)$entry['first_seen']);
+            $row[] = date('d.m.Y H:i', (int)$entry['last_seen']);
+            $output .= implode(';', $row) . "\r\n";
+        }
+
+        $filename = 'link-monitor-' . date('Y-m-d') . '.csv';
+        $response = new Response();
+        $response->getBody()->write($output);
+        return $response
+            ->withHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->withHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->withHeader('Cache-Control', 'no-cache');
     }
 
     private function buildPagination(Demand $demand, int $totalUrls, string $moduleUrl): array
     {
-        $numberOfPages = max(1, (int)ceil($totalUrls / $demand->limit));
-        $endRecord = min($demand->getOffset() + $demand->limit, $totalUrls);
+        $numberOfPages = max(1, (int)ceil($totalUrls / $demand->perPage));
+        $endRecord = min($demand->getOffset() + $demand->perPage, $totalUrls);
 
-        $baseParams = $demand->getFilterParams() + [
-            'orderField' => $demand->orderField,
-            'orderDirection' => $demand->orderDirection,
-        ];
+        // Base params without page — page is appended per-link
+        $base = $demand->getStateParams();
 
-        $pagination = [
+        return [
             'current' => $demand->page,
             'numberOfPages' => $numberOfPages,
             'hasLessPages' => $demand->page > 1,
             'hasMorePages' => $demand->page < $numberOfPages,
             'startRecord' => $totalUrls > 0 ? $demand->getOffset() + 1 : 0,
             'endRecord' => $endRecord,
+            'firstPageUrl' => $moduleUrl . '&' . http_build_query(array_merge($base, ['page' => 1])),
+            'previousPageUrl' => $demand->page > 1
+                ? $moduleUrl . '&' . http_build_query(array_merge($base, ['page' => $demand->page - 1]))
+                : '',
+            'nextPageUrl' => $demand->page < $numberOfPages
+                ? $moduleUrl . '&' . http_build_query(array_merge($base, ['page' => $demand->page + 1]))
+                : '',
+            'lastPageUrl' => $moduleUrl . '&' . http_build_query(array_merge($base, ['page' => $numberOfPages])),
+            'currentPageUrl' => $moduleUrl . '&' . http_build_query(array_merge($base, ['page' => $demand->page])),
         ];
-        if ($demand->page < $numberOfPages) {
-            $pagination['nextPageUrl'] = $moduleUrl . '&' . http_build_query($baseParams + ['page' => $demand->page + 1]);
-        }
-        if ($demand->page > 1) {
-            $pagination['previousPageUrl'] = $moduleUrl . '&' . http_build_query($baseParams + ['page' => $demand->page - 1]);
-        }
-        return $pagination;
     }
 
     /**
-     * Builds sort header URLs for each sortable column.
-     * Clicking the same column toggles ASC/DESC; clicking a new column defaults to DESC.
+     * Builds sort header URLs for each column.
+     * Clicking an active column toggles ASC↔DESC; clicking a new column defaults to DESC.
      */
     private function buildSortHeaders(Demand $demand, string $moduleUrl): array
     {
-        $filterParams = $demand->getFilterParams();
-        $headers = [];
+        $fields = ['site_identifier', 'url', 'hit_count', 'first_seen', 'last_seen'];
+        if ($demand->groupByReferrer) {
+            // referrer column only meaningful when grouping by referrer
+            array_splice($fields, 2, 0, ['referrer']);
+        }
 
-        foreach (Demand::ALLOWED_ORDER_FIELDS as $field) {
+        $headers = [];
+        foreach ($fields as $field) {
             $isActive = $demand->orderField === $field;
-            if ($isActive) {
-                $nextDirection = $demand->orderDirection === 'DESC' ? 'ASC' : 'DESC';
-            } else {
-                $nextDirection = 'DESC'; // default when switching to a new column
-            }
+            $nextDirection = ($isActive && $demand->orderDirection === 'DESC') ? 'ASC' : 'DESC';
+
             $headers[$field] = [
-                'url' => $moduleUrl . '&' . http_build_query($filterParams + [
-                    'orderField' => $field,
-                    'orderDirection' => $nextDirection,
-                ]),
+                'url' => $moduleUrl . '&' . http_build_query(
+                    array_merge($demand->getStateParams(), [
+                        'orderField' => $field,
+                        'orderDirection' => $nextDirection,
+                        'page' => 1,
+                    ])
+                ),
                 'isActive' => $isActive,
-                'direction' => $demand->orderDirection,
+                'isActiveAsc' => $isActive && $demand->orderDirection === 'ASC',
+                'isActiveDesc' => $isActive && $demand->orderDirection === 'DESC',
             ];
         }
 
         return $headers;
+    }
+
+    private function buildToggleGroupByReferrerUrl(Demand $demand, string $moduleUrl): string
+    {
+        $params = $demand->getStateParams();
+        if ($demand->groupByReferrer) {
+            unset($params['groupByReferrer'], $params['urlFilter']);
+        } else {
+            $params['groupByReferrer'] = '1';
+        }
+        // Reset to page 1 when toggling grouping
+        unset($params['page']);
+        return $moduleUrl . '&' . http_build_query($params);
+    }
+
+    private function buildClearUrlFilterUrl(Demand $demand, string $moduleUrl): string
+    {
+        $params = $demand->getStateParams();
+        unset($params['urlFilter'], $params['page']);
+        return $moduleUrl . '&' . http_build_query($params);
+    }
+
+    private function buildExportUrl(Demand $demand, string $moduleUrl): string
+    {
+        return $moduleUrl . '&' . http_build_query(
+            array_merge($demand->getStateParams(), ['action' => 'exportCsv'])
+        );
     }
 
     private function registerDocHeaderButtons(ModuleTemplate $view, string $requestUri): void

@@ -30,13 +30,17 @@
                 <source>Referrer</source>
                 <target>Referrer</target>
             </trans-unit>
+            <trans-unit id="entry.referrers">
+                <source>referrers</source>
+                <target>Referrer</target>
+            </trans-unit>
+            <trans-unit id="entry.referrerDetailTitle">
+                <source>Show breakdown by referrer</source>
+                <target>Aufschlüsselung nach Referrer anzeigen</target>
+            </trans-unit>
             <trans-unit id="entry.site">
                 <source>Site</source>
                 <target>Seite</target>
-            </trans-unit>
-            <trans-unit id="entry.tstamp">
-                <source>Date</source>
-                <target>Datum</target>
             </trans-unit>
             <trans-unit id="entry.hitCount">
                 <source>Hits</source>
@@ -66,6 +70,10 @@
                 <source>To</source>
                 <target>Bis</target>
             </trans-unit>
+            <trans-unit id="filter.perPage">
+                <source>Per page</source>
+                <target>Pro Seite</target>
+            </trans-unit>
             <trans-unit id="filter.apply">
                 <source>Apply</source>
                 <target>Anwenden</target>
@@ -74,21 +82,41 @@
                 <source>Reset</source>
                 <target>Zurücksetzen</target>
             </trans-unit>
-            <trans-unit id="entries.totalUrls">
-                <source>unique URLs</source>
-                <target>eindeutige URLs</target>
+            <trans-unit id="filter.urlFilterActive">
+                <source>Filtered by URL</source>
+                <target>Gefiltert nach URL</target>
             </trans-unit>
-            <trans-unit id="entries.totalHits">
-                <source>hits total</source>
-                <target>Treffer gesamt</target>
+            <trans-unit id="filter.urlFilterClear">
+                <source>Show all URLs</source>
+                <target>Alle URLs anzeigen</target>
+            </trans-unit>
+            <trans-unit id="entries.summary">
+                <source>%1$d unique URLs, %2$d hits total</source>
+                <target>%1$d eindeutige URLs, %2$d Treffer gesamt</target>
+            </trans-unit>
+            <trans-unit id="entries.summaryGrouped">
+                <source>%1$d combinations, %2$d hits total</source>
+                <target>%1$d Kombinationen, %2$d Treffer gesamt</target>
             </trans-unit>
             <trans-unit id="entries.showing">
-                <source>Showing</source>
-                <target>Angezeigt</target>
+                <source>showing %1$d–%2$d</source>
+                <target>angezeigt %1$d–%2$d</target>
             </trans-unit>
             <trans-unit id="entries.empty">
                 <source>No 404 errors recorded yet.</source>
                 <target>Noch keine 404-Fehler aufgezeichnet.</target>
+            </trans-unit>
+            <trans-unit id="toggle.groupByReferrer">
+                <source>Break down by referrer</source>
+                <target>Nach Referrer aufschlüsseln</target>
+            </trans-unit>
+            <trans-unit id="toggle.groupByUrl">
+                <source>Group by URL</source>
+                <target>Nach URL gruppieren</target>
+            </trans-unit>
+            <trans-unit id="action.exportCsv">
+                <source>Export CSV</source>
+                <target>CSV exportieren</target>
             </trans-unit>
             <trans-unit id="action.deleteAll">
                 <source>Delete all</source>

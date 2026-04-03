@@ -16,8 +16,9 @@ use Psr\Http\Message\ServerRequestInterface;
 final class Demand
 {
     public const DEFAULT_LIMIT = 50;
+    public const PER_PAGE_OPTIONS = [10, 25, 50, 100];
 
-    public const ALLOWED_ORDER_FIELDS = ['hit_count', 'last_seen', 'url'];
+    public const ALLOWED_ORDER_FIELDS = ['hit_count', 'last_seen', 'first_seen', 'url', 'site_identifier', 'referrer'];
     public const DEFAULT_ORDER_FIELD = 'hit_count';
     public const DEFAULT_ORDER_DIRECTION = 'DESC';
 
@@ -26,18 +27,23 @@ final class Demand
         public readonly string $dateFrom = '',
         public readonly string $dateTo = '',
         public readonly string $referrer = '',
+        /** Exact URL match — used for referrer drill-down */
+        public readonly string $urlFilter = '',
+        public readonly bool $groupByReferrer = false,
         public readonly string $orderField = self::DEFAULT_ORDER_FIELD,
         public readonly string $orderDirection = self::DEFAULT_ORDER_DIRECTION,
         public readonly int $page = 1,
-        public readonly int $limit = self::DEFAULT_LIMIT,
+        public readonly int $perPage = self::DEFAULT_LIMIT,
     ) {}
 
     public static function fromRequest(ServerRequestInterface $request): self
     {
         $params = $request->getQueryParams();
         $page = max(1, (int)($params['page'] ?? 1));
+
         $orderField = (string)($params['orderField'] ?? self::DEFAULT_ORDER_FIELD);
         $orderDirection = strtoupper((string)($params['orderDirection'] ?? self::DEFAULT_ORDER_DIRECTION));
+        $perPage = (int)($params['perPage'] ?? self::DEFAULT_LIMIT);
 
         if (!in_array($orderField, self::ALLOWED_ORDER_FIELDS, true)) {
             $orderField = self::DEFAULT_ORDER_FIELD;
@@ -45,22 +51,27 @@ final class Demand
         if (!in_array($orderDirection, ['ASC', 'DESC'], true)) {
             $orderDirection = self::DEFAULT_ORDER_DIRECTION;
         }
+        if (!in_array($perPage, self::PER_PAGE_OPTIONS, true)) {
+            $perPage = self::DEFAULT_LIMIT;
+        }
 
         return new self(
             siteIdentifier: (string)($params['siteIdentifier'] ?? ''),
             dateFrom: (string)($params['dateFrom'] ?? ''),
             dateTo: (string)($params['dateTo'] ?? ''),
             referrer: (string)($params['referrer'] ?? ''),
+            urlFilter: (string)($params['urlFilter'] ?? ''),
+            groupByReferrer: !empty($params['groupByReferrer']),
             orderField: $orderField,
             orderDirection: $orderDirection,
             page: $page,
-            limit: self::DEFAULT_LIMIT,
+            perPage: $perPage,
         );
     }
 
     public function getOffset(): int
     {
-        return ($this->page - 1) * $this->limit;
+        return ($this->page - 1) * $this->perPage;
     }
 
     public function getDateFromTimestamp(): int
@@ -81,17 +92,46 @@ final class Demand
         return $dt !== false ? $dt->setTime(23, 59, 59)->getTimestamp() : 0;
     }
 
-    /**
-     * Returns filter parameters suitable for building pagination/sort URLs.
-     * Does NOT include page or ordering — those are added separately.
-     */
-    public function getFilterParams(): array
+    public function hasActiveFilter(): bool
     {
-        return array_filter([
-            'siteIdentifier' => $this->siteIdentifier,
-            'dateFrom' => $this->dateFrom,
-            'dateTo' => $this->dateTo,
-            'referrer' => $this->referrer,
-        ]);
+        return $this->siteIdentifier !== ''
+            || $this->dateFrom !== ''
+            || $this->dateTo !== ''
+            || $this->referrer !== ''
+            || $this->urlFilter !== '';
+    }
+
+    /**
+     * Returns all state params for building pagination/sort URLs (excludes 'page').
+     * Only includes non-default values to keep URLs clean.
+     */
+    public function getStateParams(): array
+    {
+        $params = [
+            'orderField' => $this->orderField,
+            'orderDirection' => $this->orderDirection,
+        ];
+        if ($this->siteIdentifier !== '') {
+            $params['siteIdentifier'] = $this->siteIdentifier;
+        }
+        if ($this->dateFrom !== '') {
+            $params['dateFrom'] = $this->dateFrom;
+        }
+        if ($this->dateTo !== '') {
+            $params['dateTo'] = $this->dateTo;
+        }
+        if ($this->referrer !== '') {
+            $params['referrer'] = $this->referrer;
+        }
+        if ($this->urlFilter !== '') {
+            $params['urlFilter'] = $this->urlFilter;
+        }
+        if ($this->groupByReferrer) {
+            $params['groupByReferrer'] = '1';
+        }
+        if ($this->perPage !== self::DEFAULT_LIMIT) {
+            $params['perPage'] = $this->perPage;
+        }
+        return $params;
     }
 }
