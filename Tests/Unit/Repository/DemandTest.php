@@ -1,25 +1,35 @@
 <?php
 declare(strict_types=1);
 
+/*
+ * This file is part of TYPO3 CMS-based extension "link_monitor" by b13.
+ *
+ * It is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License, either version 2
+ * of the License, or any later version.
+ */
+
 namespace B13\LinkMonitor\Tests\Unit\Repository;
 
 use B13\LinkMonitor\Repository\Demand;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Http\ServerRequest;
 
 final class DemandTest extends TestCase
 {
     #[Test]
     public function offsetIsCalculatedFromPage(): void
     {
-        $demand = new Demand(page: 3, limit: 50);
+        $demand = new Demand(page: 3, perPage: 50);
         self::assertSame(100, $demand->getOffset());
     }
 
     #[Test]
     public function firstPageHasZeroOffset(): void
     {
-        $demand = new Demand(page: 1, limit: 50);
+        $demand = new Demand(page: 1, perPage: 50);
         self::assertSame(0, $demand->getOffset());
     }
 
@@ -31,31 +41,32 @@ final class DemandTest extends TestCase
     }
 
     #[Test]
-    public function validDateFromIsConverted(): void
+    public function validDateFromIsConvertedToStartOfDay(): void
     {
         $demand = new Demand(dateFrom: '2025-01-15');
-        $ts = $demand->getDateFromTimestamp();
-        self::assertSame('2025-01-15', date('Y-m-d', $ts));
+        self::assertSame('2025-01-15', date('Y-m-d', $demand->getDateFromTimestamp()));
+        self::assertSame('00:00:00', date('H:i:s', $demand->getDateFromTimestamp()));
     }
 
     #[Test]
     public function validDateToIsConvertedToEndOfDay(): void
     {
         $demand = new Demand(dateTo: '2025-01-15');
-        $ts = $demand->getDateToTimestamp();
-        self::assertSame('2025-01-15 23:59:59', date('Y-m-d H:i:s', $ts));
+        self::assertSame('2025-01-15 23:59:59', date('Y-m-d H:i:s', $demand->getDateToTimestamp()));
     }
 
     #[Test]
     public function fromRequestExtractsParameters(): void
     {
-        $request = new \TYPO3\CMS\Core\Http\ServerRequest('https://example.com/');
-        $request = $request->withQueryParams([
-            'siteIdentifier' => 'my-site',
-            'dateFrom' => '2025-01-01',
-            'page' => '2',
-        ]);
+        $request = (new ServerRequest('https://example.com/'))
+            ->withQueryParams([
+                'siteIdentifier' => 'my-site',
+                'dateFrom' => '2025-01-01',
+                'page' => '2',
+            ]);
+
         $demand = Demand::fromRequest($request);
+
         self::assertSame('my-site', $demand->siteIdentifier);
         self::assertSame('2025-01-01', $demand->dateFrom);
         self::assertSame(2, $demand->page);
@@ -64,9 +75,76 @@ final class DemandTest extends TestCase
     #[Test]
     public function pageIsMinimumOne(): void
     {
-        $request = new \TYPO3\CMS\Core\Http\ServerRequest('https://example.com/');
-        $request = $request->withQueryParams(['page' => '-5']);
-        $demand = Demand::fromRequest($request);
-        self::assertSame(1, $demand->page);
+        $request = (new ServerRequest('https://example.com/'))
+            ->withQueryParams(['page' => '-5']);
+
+        self::assertSame(1, Demand::fromRequest($request)->page);
+    }
+
+    #[Test]
+    public function invalidOrderFieldFallsBackToDefault(): void
+    {
+        $request = (new ServerRequest('https://example.com/'))
+            ->withQueryParams(['orderField' => 'injected_field; DROP TABLE']);
+
+        self::assertSame(Demand::DEFAULT_ORDER_FIELD, Demand::fromRequest($request)->orderField);
+    }
+
+    #[Test]
+    public function invalidOrderDirectionFallsBackToDefault(): void
+    {
+        $request = (new ServerRequest('https://example.com/'))
+            ->withQueryParams(['orderDirection' => 'SIDEWAYS']);
+
+        self::assertSame(Demand::DEFAULT_ORDER_DIRECTION, Demand::fromRequest($request)->orderDirection);
+    }
+
+    #[Test]
+    public function invalidPerPageFallsBackToDefault(): void
+    {
+        $request = (new ServerRequest('https://example.com/'))
+            ->withQueryParams(['perPage' => '999']);
+
+        self::assertSame(Demand::DEFAULT_LIMIT, Demand::fromRequest($request)->perPage);
+    }
+
+    #[Test]
+    public function hasActiveFilterReturnsFalseForEmptyDemand(): void
+    {
+        self::assertFalse((new Demand())->hasActiveFilter());
+    }
+
+    public static function activeFilterProvider(): array
+    {
+        return [
+            'siteIdentifier' => [new Demand(siteIdentifier: 'main')],
+            'dateFrom'       => [new Demand(dateFrom: '2025-01-01')],
+            'dateTo'         => [new Demand(dateTo: '2025-12-31')],
+            'referrer'       => [new Demand(referrer: 'example.com')],
+            'urlFilter'      => [new Demand(urlFilter: 'https://example.com/missing')],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('activeFilterProvider')]
+    public function hasActiveFilterReturnsTrueWhenAnyFilterIsSet(Demand $demand): void
+    {
+        self::assertTrue($demand->hasActiveFilter());
+    }
+
+    #[Test]
+    public function getStateParamsOmitsDefaultValues(): void
+    {
+        $demand = new Demand(
+            orderField: Demand::DEFAULT_ORDER_FIELD,
+            orderDirection: Demand::DEFAULT_ORDER_DIRECTION,
+        );
+        $params = $demand->getStateParams();
+
+        self::assertArrayNotHasKey('siteIdentifier', $params);
+        self::assertArrayNotHasKey('perPage', $params);
+        self::assertArrayNotHasKey('groupByReferrer', $params);
+        self::assertArrayHasKey('orderField', $params);
+        self::assertArrayHasKey('orderDirection', $params);
     }
 }

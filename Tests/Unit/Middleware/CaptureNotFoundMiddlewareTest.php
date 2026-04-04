@@ -3,20 +3,23 @@ declare(strict_types=1);
 
 /*
  * This file is part of TYPO3 CMS-based extension "link_monitor" by b13.
+ *
+ * It is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License, either version 2
+ * of the License, or any later version.
  */
 
 namespace B13\LinkMonitor\Tests\Unit\Middleware;
 
 use B13\LinkMonitor\BotDetector\BotDetector;
+use B13\LinkMonitor\DTO\NotFoundEntry;
 use B13\LinkMonitor\Middleware\CaptureNotFoundMiddleware;
 use B13\LinkMonitor\Storage\DatabaseStorage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ServerRequest;
-use TYPO3\CMS\Core\Site\Entity\Site;
 
 final class CaptureNotFoundMiddlewareTest extends TestCase
 {
@@ -31,8 +34,7 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('handle')->willReturn(new Response('php://temp', 200));
 
-        $request = new ServerRequest('https://example.com/page');
-        $response = $subject->process($request, $handler);
+        $response = $subject->process(new ServerRequest('https://example.com/page'), $handler);
 
         self::assertSame(200, $response->getStatusCode());
     }
@@ -88,5 +90,55 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
             ->withHeader('Referer', 'https://example.com/other-page');
 
         $subject->process($request, $handler);
+    }
+
+    #[Test]
+    public function queryStringIsStrippedFromStoredUrl(): void
+    {
+        $capturedEntry = null;
+        $storage = $this->createMock(DatabaseStorage::class);
+        $storage->expects(self::once())
+            ->method('add')
+            ->willReturnCallback(function (NotFoundEntry $entry) use (&$capturedEntry): void {
+                $capturedEntry = $entry;
+            });
+
+        $subject = new CaptureNotFoundMiddleware($storage, new BotDetector());
+
+        $handler = $this->createMock(RequestHandlerInterface::class);
+        $handler->method('handle')->willReturn(new Response('php://temp', 404));
+
+        $request = (new ServerRequest('https://example.com/missing?utm_source=google&ref=twitter'))
+            ->withHeader('User-Agent', 'Mozilla/5.0 Chrome/120');
+
+        $subject->process($request, $handler);
+
+        self::assertNotNull($capturedEntry);
+        self::assertSame('https://example.com/missing', $capturedEntry->url);
+    }
+
+    #[Test]
+    public function fragmentIsStrippedFromStoredUrl(): void
+    {
+        $capturedEntry = null;
+        $storage = $this->createMock(DatabaseStorage::class);
+        $storage->expects(self::once())
+            ->method('add')
+            ->willReturnCallback(function (NotFoundEntry $entry) use (&$capturedEntry): void {
+                $capturedEntry = $entry;
+            });
+
+        $subject = new CaptureNotFoundMiddleware($storage, new BotDetector());
+
+        $handler = $this->createMock(RequestHandlerInterface::class);
+        $handler->method('handle')->willReturn(new Response('php://temp', 404));
+
+        $request = (new ServerRequest('https://example.com/missing#section'))
+            ->withHeader('User-Agent', 'Mozilla/5.0 Chrome/120');
+
+        $subject->process($request, $handler);
+
+        self::assertNotNull($capturedEntry);
+        self::assertSame('https://example.com/missing', $capturedEntry->url);
     }
 }

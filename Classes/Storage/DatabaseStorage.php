@@ -45,52 +45,11 @@ class DatabaseStorage
         );
     }
 
-    public function findRecent(int $limit = 100, ?string $siteIdentifier = null): array
-    {
-        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        $qb->select('*')
-            ->from(self::TABLE_NAME)
-            ->orderBy('tstamp', 'DESC')
-            ->setMaxResults($limit);
-
-        if ($siteIdentifier !== null) {
-            $qb->where(
-                $qb->expr()->eq('site_identifier', $qb->createNamedParameter($siteIdentifier))
-            );
-        }
-
-        return $qb->executeQuery()->fetchAllAssociative();
-    }
-
     public function deleteOlderThan(int $timestamp): int
     {
-        $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
-        return (int)$connection->delete(
-            self::TABLE_NAME,
-            ['tstamp < ' . $timestamp],
-        );
-    }
-
-    public function countByUrl(?string $siteIdentifier = null, int $since = 0): array
-    {
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        $qb->selectLiteral('url, COUNT(*) AS hits')
-            ->from(self::TABLE_NAME)
-            ->groupBy('url')
-            ->orderBy('hits', 'DESC');
-
-        if ($siteIdentifier !== null) {
-            $qb->andWhere(
-                $qb->expr()->eq('site_identifier', $qb->createNamedParameter($siteIdentifier))
-            );
-        }
-
-        if ($since > 0) {
-            $qb->andWhere(
-                $qb->expr()->gte('tstamp', $qb->createNamedParameter($since, ParameterType::INTEGER))
-            );
-        }
-
-        return $qb->executeQuery()->fetchAllAssociative();
+        return (int)$qb->delete(self::TABLE_NAME)
+            ->where($qb->expr()->lt('tstamp', $qb->createNamedParameter($timestamp, ParameterType::INTEGER)))
+            ->executeStatement();
     }
 }
