@@ -24,7 +24,7 @@ final class BotDetector
     private const BOT_PATTERNS = [
         'bot', 'crawl', 'spider', 'slurp', 'mediapartners',
         'fetcher', 'lighthouse', 'pingdom', 'monitor', 'checker',
-        'wget', 'curl', 'python-requests', 'go-http-client',
+        'wget', 'curl', 'scrapy', 'python-requests', 'go-http-client',
         'facebookexternalhit', 'twitterbot', 'linkedinbot',
     ];
 

@@ -41,6 +41,13 @@ final class DemandTest extends TestCase
     }
 
     #[Test]
+    public function emptyDateToReturnsZero(): void
+    {
+        $demand = new Demand(dateTo: '');
+        self::assertSame(0, $demand->getDateToTimestamp());
+    }
+
+    #[Test]
     public function validDateFromIsConvertedToStartOfDay(): void
     {
         $demand = new Demand(dateFrom: '2025-01-15');
@@ -53,6 +60,23 @@ final class DemandTest extends TestCase
     {
         $demand = new Demand(dateTo: '2025-01-15');
         self::assertSame('2025-01-15 23:59:59', date('Y-m-d H:i:s', $demand->getDateToTimestamp()));
+    }
+
+    #[Test]
+    public function fromRequestWithNoParamsUsesDefaults(): void
+    {
+        $request = new ServerRequest('https://example.com/');
+        $demand = Demand::fromRequest($request);
+
+        self::assertSame('', $demand->siteIdentifier);
+        self::assertSame('', $demand->dateFrom);
+        self::assertSame('', $demand->dateTo);
+        self::assertSame('', $demand->referrer);
+        self::assertSame('', $demand->urlFilter);
+        self::assertSame(1, $demand->page);
+        self::assertSame(Demand::DEFAULT_LIMIT, $demand->perPage);
+        self::assertSame(Demand::DEFAULT_ORDER_FIELD, $demand->orderField);
+        self::assertSame(Demand::DEFAULT_ORDER_DIRECTION, $demand->orderDirection);
     }
 
     #[Test]
