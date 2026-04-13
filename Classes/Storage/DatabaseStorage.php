@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace B13\LinkMonitor\Storage;
 
 use B13\LinkMonitor\DTO\NotFoundEntry;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
@@ -34,6 +35,7 @@ class DatabaseStorage
                 'user_agent' => $entry->userAgent,
                 'site_identifier' => $entry->siteIdentifier,
                 'tstamp' => $entry->tstamp,
+                'status' => 0,
             ],
             [
                 'url' => ParameterType::STRING,
@@ -41,8 +43,37 @@ class DatabaseStorage
                 'user_agent' => ParameterType::STRING,
                 'site_identifier' => ParameterType::STRING,
                 'tstamp' => ParameterType::INTEGER,
+                'status' => ParameterType::INTEGER,
             ]
         );
+    }
+
+    public function ignoreByUrls(array $urls): void
+    {
+        if ($urls === []) {
+            return;
+        }
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $qb->update(self::TABLE_NAME)
+            ->set('status', 1)
+            ->where(
+                $qb->expr()->in('url', $qb->createNamedParameter($urls, ArrayParameterType::STRING))
+            )
+            ->executeStatement();
+    }
+
+    public function restoreByUrls(array $urls): void
+    {
+        if ($urls === []) {
+            return;
+        }
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $qb->update(self::TABLE_NAME)
+            ->set('status', 0)
+            ->where(
+                $qb->expr()->in('url', $qb->createNamedParameter($urls, ArrayParameterType::STRING))
+            )
+            ->executeStatement();
     }
 
     public function deleteOlderThan(int $timestamp): int

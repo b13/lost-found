@@ -6,8 +6,10 @@ CREATE TABLE tx_link_monitor_entry (
     user_agent varchar(512) DEFAULT '' NOT NULL,
     site_identifier varchar(255) DEFAULT '' NOT NULL,
     tstamp int(11) DEFAULT 0 NOT NULL,
+    status tinyint(1) DEFAULT 0 NOT NULL,
     PRIMARY KEY (uid),
     KEY url (url(255)),
     KEY site_identifier (site_identifier),
-    KEY tstamp (tstamp)
+    KEY tstamp (tstamp),
+    KEY status (status)
 );

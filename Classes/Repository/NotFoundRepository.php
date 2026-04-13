@@ -155,6 +155,11 @@ class NotFoundRepository
 
     private function applyFilters(QueryBuilder $qb, Demand $demand): void
     {
+        // Status filter: default shows active (0), showIgnored shows ignored (1)
+        $qb->andWhere(
+            $qb->expr()->eq('status', $qb->createNamedParameter($demand->showIgnored ? 1 : 0, ParameterType::INTEGER))
+        );
+
         if ($demand->siteIdentifier !== '') {
             $qb->andWhere(
                 $qb->expr()->eq('site_identifier', $qb->createNamedParameter($demand->siteIdentifier))

@@ -22,14 +22,21 @@ final class Demand
     public const DEFAULT_ORDER_FIELD = 'hit_count';
     public const DEFAULT_ORDER_DIRECTION = 'DESC';
 
+    /** Quick date presets; 'custom' means use dateFrom/dateTo fields directly */
+    public const PERIOD_OPTIONS = ['', '24h', '7d', '30d'];
+
     public function __construct(
         public readonly string $siteIdentifier = '',
         public readonly string $dateFrom = '',
         public readonly string $dateTo = '',
+        /** Quick period preset: '', '24h', '7d', '30d' */
+        public readonly string $period = '',
         public readonly string $referrer = '',
         /** Exact URL match — used for referrer drill-down */
         public readonly string $urlFilter = '',
         public readonly bool $groupByReferrer = false,
+        /** When true, show only ignored entries; when false, show only active entries */
+        public readonly bool $showIgnored = false,
         public readonly string $orderField = self::DEFAULT_ORDER_FIELD,
         public readonly string $orderDirection = self::DEFAULT_ORDER_DIRECTION,
         public readonly int $page = 1,
@@ -44,6 +51,7 @@ final class Demand
         $orderField = (string)($params['orderField'] ?? self::DEFAULT_ORDER_FIELD);
         $orderDirection = strtoupper((string)($params['orderDirection'] ?? self::DEFAULT_ORDER_DIRECTION));
         $perPage = (int)($params['perPage'] ?? self::DEFAULT_LIMIT);
+        $period = (string)($params['period'] ?? '');
 
         if (!in_array($orderField, self::ALLOWED_ORDER_FIELDS, true)) {
             $orderField = self::DEFAULT_ORDER_FIELD;
@@ -54,14 +62,19 @@ final class Demand
         if (!in_array($perPage, self::PER_PAGE_OPTIONS, true)) {
             $perPage = self::DEFAULT_LIMIT;
         }
+        if (!in_array($period, self::PERIOD_OPTIONS, true)) {
+            $period = '';
+        }
 
         return new self(
             siteIdentifier: (string)($params['siteIdentifier'] ?? ''),
             dateFrom: (string)($params['dateFrom'] ?? ''),
             dateTo: (string)($params['dateTo'] ?? ''),
+            period: $period,
             referrer: (string)($params['referrer'] ?? ''),
             urlFilter: (string)($params['urlFilter'] ?? ''),
             groupByReferrer: !empty($params['groupByReferrer']),
+            showIgnored: !empty($params['showIgnored']),
             orderField: $orderField,
             orderDirection: $orderDirection,
             page: $page,
@@ -76,6 +89,14 @@ final class Demand
 
     public function getDateFromTimestamp(): int
     {
+        if ($this->period !== '') {
+            return match ($this->period) {
+                '24h' => (new \DateTimeImmutable('-24 hours'))->getTimestamp(),
+                '7d'  => (new \DateTimeImmutable('-7 days midnight'))->getTimestamp(),
+                '30d' => (new \DateTimeImmutable('-30 days midnight'))->getTimestamp(),
+                default => 0,
+            };
+        }
         if ($this->dateFrom === '') {
             return 0;
         }
@@ -85,6 +106,10 @@ final class Demand
 
     public function getDateToTimestamp(): int
     {
+        // Period presets have no upper bound (always "until now")
+        if ($this->period !== '') {
+            return 0;
+        }
         if ($this->dateTo === '') {
             return 0;
         }
@@ -95,6 +120,7 @@ final class Demand
     public function hasActiveFilter(): bool
     {
         return $this->siteIdentifier !== ''
+            || $this->period !== ''
             || $this->dateFrom !== ''
             || $this->dateTo !== ''
             || $this->referrer !== ''
@@ -114,11 +140,15 @@ final class Demand
         if ($this->siteIdentifier !== '') {
             $params['siteIdentifier'] = $this->siteIdentifier;
         }
-        if ($this->dateFrom !== '') {
-            $params['dateFrom'] = $this->dateFrom;
-        }
-        if ($this->dateTo !== '') {
-            $params['dateTo'] = $this->dateTo;
+        if ($this->period !== '') {
+            $params['period'] = $this->period;
+        } else {
+            if ($this->dateFrom !== '') {
+                $params['dateFrom'] = $this->dateFrom;
+            }
+            if ($this->dateTo !== '') {
+                $params['dateTo'] = $this->dateTo;
+            }
         }
         if ($this->referrer !== '') {
             $params['referrer'] = $this->referrer;
@@ -128,6 +158,9 @@ final class Demand
         }
         if ($this->groupByReferrer) {
             $params['groupByReferrer'] = '1';
+        }
+        if ($this->showIgnored) {
+            $params['showIgnored'] = '1';
         }
         if ($this->perPage !== self::DEFAULT_LIMIT) {
             $params['perPage'] = $this->perPage;

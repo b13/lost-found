@@ -101,6 +101,30 @@
             <trans-unit id="action.selectAll">
                 <source>Select all</source>
             </trans-unit>
+            <trans-unit id="action.ignoreSelected">
+                <source>Ignore selected</source>
+            </trans-unit>
+            <trans-unit id="action.restoreSelected">
+                <source>Restore selected</source>
+            </trans-unit>
+            <trans-unit id="toggle.showIgnored">
+                <source>Show ignored</source>
+            </trans-unit>
+            <trans-unit id="toggle.showActive">
+                <source>Show active</source>
+            </trans-unit>
+            <trans-unit id="filter.period.all">
+                <source>All time</source>
+            </trans-unit>
+            <trans-unit id="filter.period.24h">
+                <source>Last 24h</source>
+            </trans-unit>
+            <trans-unit id="filter.period.7d">
+                <source>Last 7 days</source>
+            </trans-unit>
+            <trans-unit id="filter.period.30d">
+                <source>Last 30 days</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

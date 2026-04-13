@@ -144,6 +144,7 @@ final class DemandTest extends TestCase
             'siteIdentifier' => [new Demand(siteIdentifier: 'main')],
             'dateFrom'       => [new Demand(dateFrom: '2025-01-01')],
             'dateTo'         => [new Demand(dateTo: '2025-12-31')],
+            'period'         => [new Demand(period: '7d')],
             'referrer'       => [new Demand(referrer: 'example.com')],
             'urlFilter'      => [new Demand(urlFilter: 'https://example.com/missing')],
         ];
@@ -154,6 +155,25 @@ final class DemandTest extends TestCase
     public function hasActiveFilterReturnsTrueWhenAnyFilterIsSet(Demand $demand): void
     {
         self::assertTrue($demand->hasActiveFilter());
+    }
+
+    #[Test]
+    public function periodPresetReturnsNonZeroFromTimestamp(): void
+    {
+        foreach (['24h', '7d', '30d'] as $period) {
+            $demand = new Demand(period: $period);
+            self::assertGreaterThan(0, $demand->getDateFromTimestamp(), "Period $period should yield non-zero timestamp");
+            self::assertSame(0, $demand->getDateToTimestamp(), "Period $period should have no upper bound");
+        }
+    }
+
+    #[Test]
+    public function invalidPeriodFallsBackToEmpty(): void
+    {
+        $request = (new ServerRequest('https://example.com/'))
+            ->withQueryParams(['period' => 'invalid']);
+
+        self::assertSame('', Demand::fromRequest($request)->period);
     }
 
     #[Test]

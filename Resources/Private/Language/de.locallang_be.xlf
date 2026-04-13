@@ -134,6 +134,38 @@
                 <source>Select all</source>
                 <target>Alle auswählen</target>
             </trans-unit>
+            <trans-unit id="action.ignoreSelected">
+                <source>Ignore selected</source>
+                <target>Auswahl ignorieren</target>
+            </trans-unit>
+            <trans-unit id="action.restoreSelected">
+                <source>Restore selected</source>
+                <target>Auswahl wiederherstellen</target>
+            </trans-unit>
+            <trans-unit id="toggle.showIgnored">
+                <source>Show ignored</source>
+                <target>Ignorierte anzeigen</target>
+            </trans-unit>
+            <trans-unit id="toggle.showActive">
+                <source>Show active</source>
+                <target>Aktive anzeigen</target>
+            </trans-unit>
+            <trans-unit id="filter.period.all">
+                <source>All time</source>
+                <target>Gesamter Zeitraum</target>
+            </trans-unit>
+            <trans-unit id="filter.period.24h">
+                <source>Last 24h</source>
+                <target>Letzte 24 Std.</target>
+            </trans-unit>
+            <trans-unit id="filter.period.7d">
+                <source>Last 7 days</source>
+                <target>Letzte 7 Tage</target>
+            </trans-unit>
+            <trans-unit id="filter.period.30d">
+                <source>Last 30 days</source>
+                <target>Letzte 30 Tage</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

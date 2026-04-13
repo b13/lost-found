@@ -13,6 +13,7 @@ namespace B13\LinkMonitor\Controller;
 
 use B13\LinkMonitor\Repository\Demand;
 use B13\LinkMonitor\Repository\NotFoundRepository;
+use B13\LinkMonitor\Storage\DatabaseStorage;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
@@ -31,6 +32,7 @@ final class NotFoundLogController
 {
     public function __construct(
         private readonly NotFoundRepository $repository,
+        private readonly DatabaseStorage $storage,
         private readonly ModuleTemplateFactory $moduleTemplateFactory,
         private readonly IconFactory $iconFactory,
         private readonly UriBuilder $uriBuilder,
@@ -88,8 +90,10 @@ final class NotFoundLogController
             'pagination' => $this->buildPagination($demand, $totalUrls, $moduleUrl),
             'sortHeaders' => $this->buildSortHeaders($demand, $moduleUrl),
             'toggleGroupByReferrerUrl' => $this->buildToggleGroupByReferrerUrl($demand, $moduleUrl),
+            'toggleShowIgnoredUrl' => $this->buildToggleShowIgnoredUrl($demand, $moduleUrl),
             'clearUrlFilterUrl' => $this->buildClearUrlFilterUrl($demand, $moduleUrl),
             'exportUrl' => $this->buildExportUrl($demand, $moduleUrl),
+            'periodPresets' => $this->buildPeriodPresets($demand, $moduleUrl),
             'perPageOptions' => Demand::PER_PAGE_OPTIONS,
             'moduleUrl' => $moduleUrl,
             'requestUri' => $requestUri,
@@ -110,10 +114,12 @@ final class NotFoundLogController
                 'referrer' => (string)($body['referrer'] ?? ''),
                 'dateFrom' => (string)($body['dateFrom'] ?? ''),
                 'dateTo' => (string)($body['dateTo'] ?? ''),
+                'period' => (string)($body['period'] ?? ''),
                 'orderField' => (string)($body['orderField'] ?? Demand::DEFAULT_ORDER_FIELD),
                 'orderDirection' => (string)($body['orderDirection'] ?? Demand::DEFAULT_ORDER_DIRECTION),
                 'perPage' => (string)($body['perPage'] ?? ''),
                 'groupByReferrer' => (string)($body['groupByReferrer'] ?? ''),
+                'showIgnored' => (string)($body['showIgnored'] ?? ''),
                 'urlFilter' => (string)($body['urlFilter'] ?? ''),
             ]);
             $redirectUrl = $this->uriBuilder->buildUriFromRoute('site_link_monitor', $filterParams);
@@ -122,7 +128,17 @@ final class NotFoundLogController
 
         $returnUrl = (string)($body['returnUrl'] ?? '');
 
-        if ($action === 'deleteSelectedUrls') {
+        if ($action === 'ignoreSelectedUrls') {
+            $urls = array_filter((array)($body['selectedUrls'] ?? []));
+            if ($urls !== []) {
+                $this->storage->ignoreByUrls($urls);
+            }
+        } elseif ($action === 'restoreSelectedUrls') {
+            $urls = array_filter((array)($body['selectedUrls'] ?? []));
+            if ($urls !== []) {
+                $this->storage->restoreByUrls($urls);
+            }
+        } elseif ($action === 'deleteSelectedUrls') {
             $urls = array_filter((array)($body['selectedUrls'] ?? []));
             if ($urls !== []) {
                 $this->repository->deleteByUrls($urls);
@@ -175,12 +191,37 @@ final class NotFoundLogController
             ->withHeader('Cache-Control', 'no-cache');
     }
 
+    /**
+     * Builds period preset links: All / 24h / 7d / 30d.
+     */
+    private function buildPeriodPresets(Demand $demand, string $moduleUrl): array
+    {
+        $presets = [];
+        $base = $demand->getStateParams();
+        unset($base['period'], $base['dateFrom'], $base['dateTo']);
+
+        foreach (['' => 'filter.period.all', '24h' => 'filter.period.24h', '7d' => 'filter.period.7d', '30d' => 'filter.period.30d'] as $value => $labelKey) {
+            $params = $base;
+            if ($value !== '') {
+                $params['period'] = $value;
+            }
+            unset($params['page']);
+            $presets[] = [
+                'value' => $value,
+                'labelKey' => $labelKey,
+                'isActive' => $demand->period === $value,
+                'url' => $moduleUrl . '&' . http_build_query($params),
+            ];
+        }
+
+        return $presets;
+    }
+
     private function buildPagination(Demand $demand, int $totalUrls, string $moduleUrl): array
     {
         $numberOfPages = max(1, (int)ceil($totalUrls / $demand->perPage));
         $endRecord = min($demand->getOffset() + $demand->perPage, $totalUrls);
 
-        // Base params without page — page is appended per-link
         $base = $demand->getStateParams();
 
         return [
@@ -202,15 +243,10 @@ final class NotFoundLogController
         ];
     }
 
-    /**
-     * Builds sort header URLs for each column.
-     * Clicking an active column toggles ASC↔DESC; clicking a new column defaults to DESC.
-     */
     private function buildSortHeaders(Demand $demand, string $moduleUrl): array
     {
         $fields = ['site_identifier', 'url', 'hit_count', 'first_seen', 'last_seen'];
         if ($demand->groupByReferrer) {
-            // referrer column only meaningful when grouping by referrer
             array_splice($fields, 2, 0, ['referrer']);
         }
 
@@ -244,7 +280,18 @@ final class NotFoundLogController
         } else {
             $params['groupByReferrer'] = '1';
         }
-        // Reset to page 1 when toggling grouping
+        unset($params['page']);
+        return $moduleUrl . '&' . http_build_query($params);
+    }
+
+    private function buildToggleShowIgnoredUrl(Demand $demand, string $moduleUrl): string
+    {
+        $params = $demand->getStateParams();
+        if ($demand->showIgnored) {
+            unset($params['showIgnored']);
+        } else {
+            $params['showIgnored'] = '1';
+        }
         unset($params['page']);
         return $moduleUrl . '&' . http_build_query($params);
     }
