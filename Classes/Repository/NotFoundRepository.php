@@ -40,6 +40,51 @@ class NotFoundRepository
     }
 
     /**
+     * Top-N grouped 404 URLs for the dashboard widget.
+     * Returns rows with: url, site_identifier, hit_count, last_seen.
+     *
+     * @return array<int, array{url: string, site_identifier: string, hit_count: int, last_seen: int}>
+     */
+    public function findTopUrls(int $limit, int $thresholdHits, int $sinceTimestamp): array
+    {
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $qb->selectLiteral(
+            'url',
+            'site_identifier',
+            'COUNT(*) AS hit_count',
+            'MAX(tstamp) AS last_seen'
+        )
+            ->from(self::TABLE_NAME)
+            ->where(
+                $qb->expr()->eq('status', $qb->createNamedParameter(0, ParameterType::INTEGER))
+            )
+            ->andWhere(
+                $qb->expr()->eq('is_bot', $qb->createNamedParameter(0, ParameterType::INTEGER))
+            )
+            ->groupBy('url', 'site_identifier')
+            ->orderBy('hit_count', 'DESC')
+            ->addOrderBy('last_seen', 'DESC')
+            ->setMaxResults(max(1, $limit));
+
+        if ($sinceTimestamp > 0) {
+            $qb->andWhere(
+                $qb->expr()->gte('tstamp', $qb->createNamedParameter($sinceTimestamp, ParameterType::INTEGER))
+            );
+        }
+        if ($thresholdHits > 1) {
+            $qb->having($qb->expr()->gte('hit_count', $qb->createNamedParameter($thresholdHits, ParameterType::INTEGER)));
+        }
+
+        $rows = $qb->executeQuery()->fetchAllAssociative();
+        return array_map(static fn(array $row): array => [
+            'url' => (string)$row['url'],
+            'site_identifier' => (string)$row['site_identifier'],
+            'hit_count' => (int)$row['hit_count'],
+            'last_seen' => (int)$row['last_seen'],
+        ], $rows);
+    }
+
+    /**
      * Same as findByDemandGrouped but without pagination — for CSV export.
      */
     public function findAllByDemandGrouped(Demand $demand): array
@@ -150,6 +195,13 @@ class NotFoundRepository
         }
 
         $this->applyFilters($qb, $demand);
+
+        if ($demand->minHitCount > 0) {
+            $qb->having(
+                $qb->expr()->gte('hit_count', $qb->createNamedParameter($demand->minHitCount, ParameterType::INTEGER))
+            );
+        }
+
         return $qb;
     }
 
@@ -163,6 +215,15 @@ class NotFoundRepository
         if ($demand->siteIdentifier !== '') {
             $qb->andWhere(
                 $qb->expr()->eq('site_identifier', $qb->createNamedParameter($demand->siteIdentifier))
+            );
+        }
+        if ($demand->trafficType === Demand::TRAFFIC_TYPE_HUMAN) {
+            $qb->andWhere(
+                $qb->expr()->eq('is_bot', $qb->createNamedParameter(0, ParameterType::INTEGER))
+            );
+        } elseif ($demand->trafficType === Demand::TRAFFIC_TYPE_BOT) {
+            $qb->andWhere(
+                $qb->expr()->eq('is_bot', $qb->createNamedParameter(1, ParameterType::INTEGER))
             );
         }
         if ($demand->urlFilter !== '') {

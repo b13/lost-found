@@ -125,6 +125,42 @@
             <trans-unit id="filter.period.30d">
                 <source>Last 30 days</source>
             </trans-unit>
+            <trans-unit id="filter.minHitCount">
+                <source>Min. hits</source>
+            </trans-unit>
+            <trans-unit id="filter.trafficType">
+                <source>Traffic</source>
+            </trans-unit>
+            <trans-unit id="filter.trafficType.all">
+                <source>All</source>
+            </trans-unit>
+            <trans-unit id="filter.trafficType.human">
+                <source>Humans only</source>
+            </trans-unit>
+            <trans-unit id="filter.trafficType.bot">
+                <source>Bots only</source>
+            </trans-unit>
+            <trans-unit id="widget.top404.title">
+                <source>Top 404 URLs</source>
+            </trans-unit>
+            <trans-unit id="widget.top404.description">
+                <source>The most frequently requested 404 URLs above the configured threshold.</source>
+            </trans-unit>
+            <trans-unit id="widget.top404.empty">
+                <source>No 404 URLs above the configured threshold.</source>
+            </trans-unit>
+            <trans-unit id="widget.top404.openModule">
+                <source>Open Link Monitor</source>
+            </trans-unit>
+            <trans-unit id="widget.top404.hits">
+                <source>hits</source>
+            </trans-unit>
+            <trans-unit id="task.cleanup.title">
+                <source>Link Monitor: Clean up old 404 entries</source>
+            </trans-unit>
+            <trans-unit id="task.cleanup.description">
+                <source>Deletes 404 entries older than the configured retention period (see extension configuration).</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

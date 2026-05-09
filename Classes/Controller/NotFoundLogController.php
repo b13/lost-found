@@ -50,7 +50,7 @@ final class NotFoundLogController
         }
 
         $demand = Demand::fromRequest($request);
-        $moduleUrl = (string)$this->uriBuilder->buildUriFromRoute('site_link_monitor');
+        $moduleUrl = (string)$this->uriBuilder->buildUriFromRoute('link_monitor_log');
         $requestUri = $request->getAttribute('normalizedParams')->getRequestUri();
 
         $entries = $this->repository->findByDemandGrouped($demand);
@@ -115,6 +115,8 @@ final class NotFoundLogController
                 'dateFrom' => (string)($body['dateFrom'] ?? ''),
                 'dateTo' => (string)($body['dateTo'] ?? ''),
                 'period' => (string)($body['period'] ?? ''),
+                'minHitCount' => (string)($body['minHitCount'] ?? ''),
+                'trafficType' => (string)($body['trafficType'] ?? ''),
                 'orderField' => (string)($body['orderField'] ?? Demand::DEFAULT_ORDER_FIELD),
                 'orderDirection' => (string)($body['orderDirection'] ?? Demand::DEFAULT_ORDER_DIRECTION),
                 'perPage' => (string)($body['perPage'] ?? ''),
@@ -122,7 +124,7 @@ final class NotFoundLogController
                 'showIgnored' => (string)($body['showIgnored'] ?? ''),
                 'urlFilter' => (string)($body['urlFilter'] ?? ''),
             ]);
-            $redirectUrl = $this->uriBuilder->buildUriFromRoute('site_link_monitor', $filterParams);
+            $redirectUrl = $this->uriBuilder->buildUriFromRoute('link_monitor_log', $filterParams);
             return new RedirectResponse((string)$redirectUrl);
         }
 
@@ -148,7 +150,7 @@ final class NotFoundLogController
             $this->repository->deleteAll($siteIdentifier !== '' ? $siteIdentifier : null);
         }
 
-        return new RedirectResponse($returnUrl ?: (string)$this->uriBuilder->buildUriFromRoute('site_link_monitor'));
+        return new RedirectResponse($returnUrl ?: (string)$this->uriBuilder->buildUriFromRoute('link_monitor_log'));
     }
 
     private function handleExportCsv(ServerRequestInterface $request): ResponseInterface
@@ -322,7 +324,7 @@ final class NotFoundLogController
         $buttonBar->addButton($reloadButton, ButtonBar::BUTTON_POSITION_RIGHT);
 
         $shortcutButton = $buttonBar->makeShortcutButton()
-            ->setRouteIdentifier('site_link_monitor')
+            ->setRouteIdentifier('link_monitor_log')
             ->setDisplayName($languageService->sL('LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:module.title'));
         $buttonBar->addButton($shortcutButton, ButtonBar::BUTTON_POSITION_RIGHT);
     }

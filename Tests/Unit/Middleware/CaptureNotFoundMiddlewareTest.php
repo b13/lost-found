@@ -12,9 +12,11 @@ declare(strict_types=1);
 namespace B13\LinkMonitor\Tests\Unit\Middleware;
 
 use B13\LinkMonitor\BotDetector\BotDetector;
+use B13\LinkMonitor\Configuration\ExtensionConfiguration;
 use B13\LinkMonitor\DTO\NotFoundEntry;
 use B13\LinkMonitor\Event\NotFoundCapturedEvent;
 use B13\LinkMonitor\Middleware\CaptureNotFoundMiddleware;
+use B13\LinkMonitor\Service\UrlNormalizer;
 use B13\LinkMonitor\Storage\DatabaseStorage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -23,13 +25,26 @@ use Psr\Http\Server\RequestHandlerInterface;
 use TYPO3\CMS\Core\Cache\Backend\NullBackend;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Cache\Frontend\VariableFrontend;
+use TYPO3\CMS\Core\Configuration\ExtensionConfiguration as CoreExtensionConfiguration;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ServerRequest;
 
 final class CaptureNotFoundMiddlewareTest extends TestCase
 {
-    private function makeSubject(DatabaseStorage $storage, ?EventDispatcherInterface $dispatcher = null): CaptureNotFoundMiddleware
+    private function makeConfig(array $overrides = []): ExtensionConfiguration
     {
+        $core = $this->createMock(CoreExtensionConfiguration::class);
+        $core->method('get')->willReturnCallback(function (string $extKey, ?string $path = null) use ($overrides) {
+            return $overrides[$path] ?? null;
+        });
+        return new ExtensionConfiguration($core);
+    }
+
+    private function makeSubject(
+        DatabaseStorage $storage,
+        ?EventDispatcherInterface $dispatcher = null,
+        array $configOverrides = [],
+    ): CaptureNotFoundMiddleware {
         $dispatcher ??= $this->createMock(EventDispatcherInterface::class);
 
         // Real in-memory cache so rate-limiting logic can run without file I/O
@@ -37,7 +52,16 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
         $cacheManager = $this->createMock(CacheManager::class);
         $cacheManager->method('getCache')->willReturn($cache);
 
-        return new CaptureNotFoundMiddleware($storage, new BotDetector(), $dispatcher, $cacheManager);
+        $config = $this->makeConfig($configOverrides);
+
+        return new CaptureNotFoundMiddleware(
+            $storage,
+            new BotDetector($config),
+            new UrlNormalizer($config),
+            $dispatcher,
+            $cacheManager,
+            $config,
+        );
     }
 
     #[Test]
@@ -57,12 +81,12 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
     }
 
     #[Test]
-    public function botRequestIsNotStored(): void
+    public function botRequestIsNotStoredInExcludeMode(): void
     {
         $storage = $this->createMock(DatabaseStorage::class);
         $storage->expects(self::never())->method('add');
 
-        $subject = $this->makeSubject($storage);
+        $subject = $this->makeSubject($storage, configOverrides: ['botHandling' => 'exclude']);
 
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('handle')->willReturn(new Response('php://temp', 404));
@@ -71,6 +95,32 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
             ->withHeader('User-Agent', 'Googlebot/2.1');
 
         $subject->process($request, $handler);
+    }
+
+    #[Test]
+    public function botRequestIsStoredWithFlagInClassifyMode(): void
+    {
+        $captured = null;
+        $storage = $this->createMock(DatabaseStorage::class);
+        $storage->expects(self::once())
+            ->method('add')
+            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): void {
+                $captured = $entry;
+            });
+
+        $subject = $this->makeSubject($storage, configOverrides: ['botHandling' => 'classify']);
+
+        $handler = $this->createMock(RequestHandlerInterface::class);
+        $handler->method('handle')->willReturn(new Response('php://temp', 404));
+
+        $request = (new ServerRequest('https://example.com/missing'))
+            ->withHeader('User-Agent', 'Googlebot/2.1');
+
+        $subject->process($request, $handler);
+
+        self::assertNotNull($captured);
+        self::assertTrue($captured->isBot);
+        self::assertSame(NotFoundEntry::CATEGORY_BOT, $captured->userAgentCategory);
     }
 
     #[Test]
@@ -92,10 +142,15 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
     }
 
     #[Test]
-    public function valid404RequestIsStored(): void
+    public function valid404RequestIsStoredAsHuman(): void
     {
+        $captured = null;
         $storage = $this->createMock(DatabaseStorage::class);
-        $storage->expects(self::once())->method('add');
+        $storage->expects(self::once())
+            ->method('add')
+            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): void {
+                $captured = $entry;
+            });
 
         $subject = $this->makeSubject($storage);
 
@@ -107,6 +162,10 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
             ->withHeader('Referer', 'https://example.com/other-page');
 
         $subject->process($request, $handler);
+
+        self::assertNotNull($captured);
+        self::assertFalse($captured->isBot);
+        self::assertSame(NotFoundEntry::CATEGORY_HUMAN, $captured->userAgentCategory);
     }
 
     #[Test]
@@ -132,14 +191,14 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
     }
 
     #[Test]
-    public function queryStringIsStrippedFromStoredUrl(): void
+    public function utmParametersAreStrippedFromStoredUrl(): void
     {
-        $capturedEntry = null;
+        $captured = null;
         $storage = $this->createMock(DatabaseStorage::class);
         $storage->expects(self::once())
             ->method('add')
-            ->willReturnCallback(function (NotFoundEntry $entry) use (&$capturedEntry): void {
-                $capturedEntry = $entry;
+            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): void {
+                $captured = $entry;
             });
 
         $subject = $this->makeSubject($storage);
@@ -152,19 +211,19 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
 
         $subject->process($request, $handler);
 
-        self::assertNotNull($capturedEntry);
-        self::assertSame('https://example.com/missing', $capturedEntry->url);
+        self::assertNotNull($captured);
+        self::assertSame('https://example.com/missing?ref=twitter', $captured->url);
     }
 
     #[Test]
     public function fragmentIsStrippedFromStoredUrl(): void
     {
-        $capturedEntry = null;
+        $captured = null;
         $storage = $this->createMock(DatabaseStorage::class);
         $storage->expects(self::once())
             ->method('add')
-            ->willReturnCallback(function (NotFoundEntry $entry) use (&$capturedEntry): void {
-                $capturedEntry = $entry;
+            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): void {
+                $captured = $entry;
             });
 
         $subject = $this->makeSubject($storage);
@@ -177,7 +236,7 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
 
         $subject->process($request, $handler);
 
-        self::assertNotNull($capturedEntry);
-        self::assertSame('https://example.com/missing', $capturedEntry->url);
+        self::assertNotNull($captured);
+        self::assertSame('https://example.com/missing', $captured->url);
     }
 }

@@ -13,11 +13,17 @@ namespace B13\LinkMonitor\DTO;
 
 final class NotFoundEntry
 {
+    public const CATEGORY_UNKNOWN = 0;
+    public const CATEGORY_HUMAN = 1;
+    public const CATEGORY_BOT = 2;
+
     public function __construct(
         public readonly string $url,
         public readonly string $referrer,
         public readonly string $userAgent,
         public readonly string $siteIdentifier,
         public readonly int $tstamp,
+        public readonly bool $isBot = false,
+        public readonly int $userAgentCategory = self::CATEGORY_UNKNOWN,
     ) {}
 }

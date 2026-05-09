@@ -12,22 +12,45 @@ declare(strict_types=1);
 namespace B13\LinkMonitor\Tests\Unit\Command;
 
 use B13\LinkMonitor\Command\CleanUpNotFoundEntriesCommand;
+use B13\LinkMonitor\Configuration\ExtensionConfiguration;
+use B13\LinkMonitor\Service\CleanupService;
 use B13\LinkMonitor\Storage\DatabaseStorage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
+use TYPO3\CMS\Core\Configuration\ExtensionConfiguration as CoreExtensionConfiguration;
 
 final class CleanUpNotFoundEntriesCommandTest extends TestCase
 {
+    private function makeConfig(array $overrides = []): ExtensionConfiguration
+    {
+        $core = $this->createMock(CoreExtensionConfiguration::class);
+        $core->method('get')->willReturnCallback(function (string $extKey, ?string $path = null) use ($overrides) {
+            return $overrides[$path] ?? null;
+        });
+        return new ExtensionConfiguration($core);
+    }
+
+    /**
+     * Helper: build a command wired with a real CleanupService over a mocked DatabaseStorage.
+     * Returns [CommandTester, DatabaseStorage mock] so tests can assert on storage interactions.
+     */
+    private function makeCommand(array $configOverrides = []): array
+    {
+        $storage = $this->createMock(DatabaseStorage::class);
+        $service = new CleanupService($storage);
+        $command = new CleanUpNotFoundEntriesCommand($service, $this->makeConfig($configOverrides));
+        return [new CommandTester($command), $storage];
+    }
+
     #[Test]
     public function commandSucceedsAndReportsDeletionCount(): void
     {
-        $storage = $this->createMock(DatabaseStorage::class);
+        [$tester, $storage] = $this->makeCommand();
         $storage->expects(self::once())
             ->method('deleteOlderThan')
             ->willReturn(42);
 
-        $tester = new CommandTester(new CleanUpNotFoundEntriesCommand($storage));
         $tester->execute([]);
 
         self::assertSame(0, $tester->getStatusCode());
@@ -37,10 +60,9 @@ final class CleanUpNotFoundEntriesCommandTest extends TestCase
     #[Test]
     public function commandReportsNothingWhenNoEntriesDeleted(): void
     {
-        $storage = $this->createMock(DatabaseStorage::class);
+        [$tester, $storage] = $this->makeCommand();
         $storage->method('deleteOlderThan')->willReturn(0);
 
-        $tester = new CommandTester(new CleanUpNotFoundEntriesCommand($storage));
         $tester->execute([]);
 
         self::assertSame(0, $tester->getStatusCode());
@@ -48,33 +70,49 @@ final class CleanUpNotFoundEntriesCommandTest extends TestCase
     }
 
     #[Test]
-    public function dryRunDoesNotCallStorage(): void
+    public function dryRunCallsCountAndNotDelete(): void
     {
-        $storage = $this->createMock(DatabaseStorage::class);
+        [$tester, $storage] = $this->makeCommand();
+        $storage->expects(self::once())->method('countOlderThan')->willReturn(7);
         $storage->expects(self::never())->method('deleteOlderThan');
 
-        $tester = new CommandTester(new CleanUpNotFoundEntriesCommand($storage));
         $tester->execute(['--dry-run' => true]);
 
         self::assertSame(0, $tester->getStatusCode());
         self::assertStringContainsString('DRY RUN', $tester->getDisplay());
+        self::assertStringContainsString('7', $tester->getDisplay());
     }
 
     #[Test]
-    public function customRetentionDaysIsPassedThroughToStorage(): void
+    public function customRetentionDaysProducesExpectedCutoff(): void
     {
-        $storage = $this->createMock(DatabaseStorage::class);
+        [$tester, $storage] = $this->makeCommand();
         $storage->expects(self::once())
             ->method('deleteOlderThan')
             ->with(self::callback(function (int $cutoff): bool {
-                // Cutoff should be approximately 30 days ago
-                $expectedCutoff = (new \DateTimeImmutable('-30 days midnight'))->getTimestamp();
-                return abs($cutoff - $expectedCutoff) < 5;
+                $expected = (new \DateTimeImmutable('-15 days midnight'))->getTimestamp();
+                return abs($cutoff - $expected) < 5;
             }))
             ->willReturn(0);
 
-        $tester = new CommandTester(new CleanUpNotFoundEntriesCommand($storage));
-        $tester->execute(['--retention-days' => 30]);
+        $tester->execute(['--retention-days' => 15]);
+
+        self::assertSame(0, $tester->getStatusCode());
+    }
+
+    #[Test]
+    public function retentionDefaultsToExtensionConfiguration(): void
+    {
+        [$tester, $storage] = $this->makeCommand(['retentionDays' => 45]);
+        $storage->expects(self::once())
+            ->method('deleteOlderThan')
+            ->with(self::callback(function (int $cutoff): bool {
+                $expected = (new \DateTimeImmutable('-45 days midnight'))->getTimestamp();
+                return abs($cutoff - $expected) < 5;
+            }))
+            ->willReturn(0);
+
+        $tester->execute([]);
 
         self::assertSame(0, $tester->getStatusCode());
     }
@@ -82,12 +120,39 @@ final class CleanUpNotFoundEntriesCommandTest extends TestCase
     #[Test]
     public function zeroRetentionDaysReturnsFailure(): void
     {
-        $storage = $this->createMock(DatabaseStorage::class);
+        [$tester, $storage] = $this->makeCommand();
         $storage->expects(self::never())->method('deleteOlderThan');
 
-        $tester = new CommandTester(new CleanUpNotFoundEntriesCommand($storage));
         $tester->execute(['--retention-days' => 0]);
 
         self::assertSame(1, $tester->getStatusCode());
+    }
+
+    #[Test]
+    public function includeIgnoredFlagIsForwardedToStorage(): void
+    {
+        [$tester, $storage] = $this->makeCommand();
+        $storage->expects(self::once())
+            ->method('deleteOlderThan')
+            ->with(self::anything(), true)
+            ->willReturn(0);
+
+        $tester->execute(['--include-ignored' => true]);
+
+        self::assertSame(0, $tester->getStatusCode());
+    }
+
+    #[Test]
+    public function cleanupIgnoredEntriesConfigDefaultsIncludeIgnored(): void
+    {
+        [$tester, $storage] = $this->makeCommand(['cleanupIgnoredEntries' => '1']);
+        $storage->expects(self::once())
+            ->method('deleteOlderThan')
+            ->with(self::anything(), true)
+            ->willReturn(0);
+
+        $tester->execute([]);
+
+        self::assertSame(0, $tester->getStatusCode());
     }
 }

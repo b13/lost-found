@@ -33,6 +33,8 @@ class DatabaseStorage
                 'url' => $entry->url,
                 'referrer' => $entry->referrer,
                 'user_agent' => $entry->userAgent,
+                'user_agent_category' => $entry->userAgentCategory,
+                'is_bot' => $entry->isBot ? 1 : 0,
                 'site_identifier' => $entry->siteIdentifier,
                 'tstamp' => $entry->tstamp,
                 'status' => 0,
@@ -41,6 +43,8 @@ class DatabaseStorage
                 'url' => ParameterType::STRING,
                 'referrer' => ParameterType::STRING,
                 'user_agent' => ParameterType::STRING,
+                'user_agent_category' => ParameterType::INTEGER,
+                'is_bot' => ParameterType::INTEGER,
                 'site_identifier' => ParameterType::STRING,
                 'tstamp' => ParameterType::INTEGER,
                 'status' => ParameterType::INTEGER,
@@ -76,11 +80,34 @@ class DatabaseStorage
             ->executeStatement();
     }
 
-    public function deleteOlderThan(int $timestamp): int
+    public function deleteOlderThan(int $timestamp, bool $includeIgnored = true): int
     {
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        return (int)$qb->delete(self::TABLE_NAME)
-            ->where($qb->expr()->lt('tstamp', $qb->createNamedParameter($timestamp, ParameterType::INTEGER)))
-            ->executeStatement();
+        $qb->delete(self::TABLE_NAME)
+            ->where($qb->expr()->lt('tstamp', $qb->createNamedParameter($timestamp, ParameterType::INTEGER)));
+
+        if (!$includeIgnored) {
+            $qb->andWhere(
+                $qb->expr()->neq('status', $qb->createNamedParameter(1, ParameterType::INTEGER))
+            );
+        }
+
+        return (int)$qb->executeStatement();
+    }
+
+    public function countOlderThan(int $timestamp, bool $includeIgnored = true): int
+    {
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $qb->count('uid')
+            ->from(self::TABLE_NAME)
+            ->where($qb->expr()->lt('tstamp', $qb->createNamedParameter($timestamp, ParameterType::INTEGER)));
+
+        if (!$includeIgnored) {
+            $qb->andWhere(
+                $qb->expr()->neq('status', $qb->createNamedParameter(1, ParameterType::INTEGER))
+            );
+        }
+
+        return (int)$qb->executeQuery()->fetchOne();
     }
 }

@@ -6,4 +6,22 @@ services:
 
   B13\LinkMonitor\:
     resource: ../Classes/*
-    exclude: ../Classes/DTO/*
+    exclude:
+      - ../Classes/DTO/*
+      - ../Classes/Widget/*
+
+  # Dashboard widget — registered via service tag so the dashboard module discovers it.
+  # Soft-depends on typo3/cms-dashboard; if not installed, this tag is simply ignored.
+  B13\LinkMonitor\Widget\Top404UrlsWidget:
+    arguments:
+      $options:
+        limit: 10
+    tags:
+      - name: dashboard.widget
+        identifier: 'linkmonitor_top404'
+        groupNames: 'typo3'
+        title: 'LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:widget.top404.title'
+        description: 'LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:widget.top404.description'
+        iconIdentifier: 'module-link-monitor'
+        height: 'medium'
+        width: 'medium'

@@ -71,6 +71,30 @@
             </div>
         </f:if>
         <div class="form-group">
+            <label class="form-label" for="filter-min-hits">
+                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.minHitCount"/>
+            </label>
+            <input id="filter-min-hits" type="number" min="0" name="minHitCount" class="form-control"
+                   value="{f:if(condition: '{demand.minHitCount} > 0', then: demand.minHitCount, else: '')}"
+                   placeholder="0"/>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="filter-traffic-type">
+                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.trafficType"/>
+            </label>
+            <select id="filter-traffic-type" name="trafficType" class="form-select" onchange="this.form.submit()">
+                <option value="" <f:if condition="{demand.trafficType} == ''">selected="selected"</f:if>>
+                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.trafficType.all"/>
+                </option>
+                <option value="human" <f:if condition="{demand.trafficType} == 'human'">selected="selected"</f:if>>
+                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.trafficType.human"/>
+                </option>
+                <option value="bot" <f:if condition="{demand.trafficType} == 'bot'">selected="selected"</f:if>>
+                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.trafficType.bot"/>
+                </option>
+            </select>
+        </div>
+        <div class="form-group">
             <label class="form-label" for="filter-per-page">
                 <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.perPage"/>
             </label>

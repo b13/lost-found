@@ -12,8 +12,10 @@ declare(strict_types=1);
 namespace B13\LinkMonitor\Middleware;
 
 use B13\LinkMonitor\BotDetector\BotDetector;
+use B13\LinkMonitor\Configuration\ExtensionConfiguration;
 use B13\LinkMonitor\DTO\NotFoundEntry;
 use B13\LinkMonitor\Event\NotFoundCapturedEvent;
+use B13\LinkMonitor\Service\UrlNormalizer;
 use B13\LinkMonitor\Storage\DatabaseStorage;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -25,14 +27,13 @@ use TYPO3\CMS\Core\Site\Entity\SiteInterface;
 
 final class CaptureNotFoundMiddleware implements MiddlewareInterface
 {
-    /** Minimum seconds between two INSERTs for the same URL + site combination */
-    private const RATE_LIMIT_TTL = 60;
-
     public function __construct(
         private readonly DatabaseStorage $storage,
         private readonly BotDetector $botDetector,
+        private readonly UrlNormalizer $urlNormalizer,
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly CacheManager $cacheManager,
+        private readonly ExtensionConfiguration $config,
     ) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -43,32 +44,32 @@ final class CaptureNotFoundMiddleware implements MiddlewareInterface
             return $response;
         }
 
-        $userAgent = $request->getHeaderLine('User-Agent');
-        if ($this->botDetector->isBot($userAgent)) {
+        // Skip backend users — broken links visible only to admins are not editor-facing 404s
+        if (isset($request->getCookieParams()['be_typo_user'])) {
             return $response;
         }
 
-        // Skip backend users
-        if (isset($request->getCookieParams()['be_typo_user'])) {
+        $userAgent = $request->getHeaderLine('User-Agent');
+        $isBot = $this->botDetector->isBot($userAgent);
+
+        // Bot exclude mode: drop bot traffic entirely (matches legacy behavior).
+        // Bot classify mode: record but flag — lets editors filter human vs bot.
+        if ($isBot && $this->config->getBotHandling() === ExtensionConfiguration::BOT_HANDLING_EXCLUDE) {
             return $response;
         }
 
         $site = $request->getAttribute('site');
         $siteIdentifier = $site instanceof SiteInterface ? $site->getIdentifier() : '';
 
-        // Strip query string and fragment — TYPO3 routing is path-based, so
-        // /missing?utm_source=google and /missing?ref=twitter are the same broken URL.
-        $uri = $request->getUri()->withQuery('')->withFragment('');
-        $url = (string)$uri;
+        $url = $this->urlNormalizer->normalize($request->getUri());
 
-        // Rate limiting: at most 1 INSERT per URL+site per RATE_LIMIT_TTL seconds
         $cacheKey = 'rl_' . sha1($siteIdentifier . '|' . $url);
         try {
             $cache = $this->cacheManager->getCache('link_monitor_rate_limit');
             if ($cache->has($cacheKey)) {
                 return $response;
             }
-            $cache->set($cacheKey, 1, [], self::RATE_LIMIT_TTL);
+            $cache->set($cacheKey, 1, [], $this->config->getRateLimitSeconds());
         } catch (\TYPO3\CMS\Core\Cache\Exception\NoSuchCacheException) {
             // Cache not yet configured (e.g. during install); proceed without rate limiting
         }
@@ -79,6 +80,8 @@ final class CaptureNotFoundMiddleware implements MiddlewareInterface
             userAgent: $userAgent,
             siteIdentifier: $siteIdentifier,
             tstamp: time(),
+            isBot: $isBot,
+            userAgentCategory: $isBot ? NotFoundEntry::CATEGORY_BOT : NotFoundEntry::CATEGORY_HUMAN,
         );
 
         $this->storage->add($entry);

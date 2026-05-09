@@ -11,7 +11,8 @@ declare(strict_types=1);
 
 namespace B13\LinkMonitor\Command;
 
-use B13\LinkMonitor\Storage\DatabaseStorage;
+use B13\LinkMonitor\Configuration\ExtensionConfiguration;
+use B13\LinkMonitor\Service\CleanupService;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -25,10 +26,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 )]
 final class CleanUpNotFoundEntriesCommand extends Command
 {
-    public const DEFAULT_RETENTION_DAYS = 90;
-
     public function __construct(
-        private readonly DatabaseStorage $storage,
+        private readonly CleanupService $cleanupService,
+        private readonly ExtensionConfiguration $config,
     ) {
         parent::__construct();
     }
@@ -39,8 +39,7 @@ final class CleanUpNotFoundEntriesCommand extends Command
             'retention-days',
             'd',
             InputOption::VALUE_REQUIRED,
-            sprintf('Number of days to keep entries (default: %d)', self::DEFAULT_RETENTION_DAYS),
-            self::DEFAULT_RETENTION_DAYS
+            'Number of days to keep entries (default: from extension configuration)'
         );
         $this->addOption(
             'dry-run',
@@ -48,44 +47,56 @@ final class CleanUpNotFoundEntriesCommand extends Command
             InputOption::VALUE_NONE,
             'Show how many records would be deleted without actually deleting them'
         );
+        $this->addOption(
+            'include-ignored',
+            null,
+            InputOption::VALUE_NONE,
+            'Also delete entries that are marked as ignored (default: from extension configuration)'
+        );
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $retentionDays = (int)$input->getOption('retention-days');
-        $dryRun = (bool)$input->getOption('dry-run');
+
+        $retentionDaysOption = $input->getOption('retention-days');
+        $retentionDays = $retentionDaysOption !== null
+            ? (int)$retentionDaysOption
+            : $this->config->getRetentionDays();
 
         if ($retentionDays < 1) {
             $io->error('Retention days must be at least 1');
             return Command::FAILURE;
         }
 
-        $cutoff = (new \DateTimeImmutable())
-            ->modify(sprintf('-%d days', $retentionDays))
-            ->setTime(0, 0, 0)
-            ->getTimestamp();
+        $dryRun = (bool)$input->getOption('dry-run');
+        $includeIgnored = (bool)$input->getOption('include-ignored')
+            || $this->config->getCleanupIgnoredEntries();
 
+        $cutoff = $this->cleanupService->computeCutoff($retentionDays);
         $cutoffDate = (new \DateTimeImmutable())->setTimestamp($cutoff)->format('Y-m-d');
+
+        $count = $this->cleanupService->run($retentionDays, $dryRun, $includeIgnored);
 
         if ($dryRun) {
             $io->note(sprintf(
-                '[DRY RUN] Would delete entries older than %s (%d days retention)',
+                '[DRY RUN] Would delete %d entr%s older than %s (%d days retention%s)',
+                $count,
+                $count === 1 ? 'y' : 'ies',
                 $cutoffDate,
-                $retentionDays
+                $retentionDays,
+                $includeIgnored ? ', including ignored' : ', excluding ignored'
             ));
             return Command::SUCCESS;
         }
 
-        $deleted = $this->storage->deleteOlderThan($cutoff);
-
-        if ($deleted === 0) {
+        if ($count === 0) {
             $io->success(sprintf('No entries older than %s found — nothing to delete', $cutoffDate));
         } else {
             $io->success(sprintf(
                 'Deleted %d entr%s older than %s',
-                $deleted,
-                $deleted === 1 ? 'y' : 'ies',
+                $count,
+                $count === 1 ? 'y' : 'ies',
                 $cutoffDate
             ));
         }

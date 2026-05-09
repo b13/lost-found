@@ -1,0 +1,64 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+      xmlns:core="http://typo3.org/ns/TYPO3/CMS/Core/ViewHelpers"
+      data-namespace-typo3-fluid="true">
+
+<f:if condition="{entries}">
+    <f:then>
+        <div class="widget-content-main">
+            <div class="widget-table-wrapper">
+                <table class="widget-table">
+                    <thead>
+                        <tr>
+                            <th>
+                                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.url"/>
+                            </th>
+                            <th class="text-end">
+                                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.hitCount"/>
+                            </th>
+                            <th class="text-end">
+                                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.lastSeen"/>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <f:for each="{entries}" as="entry">
+                            <tr>
+                                <td>
+                                    <span title="{entry.url}">{entry.url -> f:format.crop(maxCharacters: 80, append: '…')}</span>
+                                    <f:if condition="{entry.site_identifier}">
+                                        <br/><small class="text-muted">{entry.site_identifier}</small>
+                                    </f:if>
+                                </td>
+                                <td class="text-end">
+                                    <strong>{entry.hit_count}</strong>
+                                    <small class="text-muted">
+                                        <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:widget.top404.hits"/>
+                                    </small>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <f:format.date format="d.m.Y H:i">{entry.last_seen}</f:format.date>
+                                </td>
+                            </tr>
+                        </f:for>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </f:then>
+    <f:else>
+        <div class="widget-content-main">
+            <p class="text-muted">
+                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:widget.top404.empty"/>
+            </p>
+        </div>
+    </f:else>
+</f:if>
+
+<div class="widget-content-footer">
+    <a href="{moduleUrl}" class="widget-content-footer-link">
+        <core:icon identifier="actions-arrow-right" size="small"/>
+        <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:widget.top404.openModule"/>
+    </a>
+</div>
+
+</html>

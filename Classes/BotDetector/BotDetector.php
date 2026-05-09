@@ -11,22 +11,17 @@ declare(strict_types=1);
 
 namespace B13\LinkMonitor\BotDetector;
 
+use B13\LinkMonitor\Configuration\ExtensionConfiguration;
+
 /**
- * Basic bot detection based on known user agent patterns.
- * For advanced/manageable filter lists, use link_monitor_pro.
+ * Substring-based bot detection over a configurable user-agent pattern list.
+ * Empty user-agents are treated as bots — legitimate browsers always send one.
  */
 final class BotDetector
 {
-    /**
-     * Known bot patterns — covers the vast majority of automated traffic.
-     * Intentionally kept simple and fast.
-     */
-    private const BOT_PATTERNS = [
-        'bot', 'crawl', 'spider', 'slurp', 'mediapartners',
-        'fetcher', 'lighthouse', 'pingdom', 'monitor', 'checker',
-        'wget', 'curl', 'scrapy', 'python-requests', 'go-http-client',
-        'facebookexternalhit', 'twitterbot', 'linkedinbot',
-    ];
+    public function __construct(
+        private readonly ExtensionConfiguration $config,
+    ) {}
 
     public function isBot(string $userAgent): bool
     {
@@ -34,8 +29,8 @@ final class BotDetector
             return true;
         }
         $uaLower = strtolower($userAgent);
-        foreach (self::BOT_PATTERNS as $pattern) {
-            if (str_contains($uaLower, $pattern)) {
+        foreach ($this->config->getBotPatterns() as $pattern) {
+            if ($pattern !== '' && str_contains($uaLower, strtolower($pattern))) {
                 return true;
             }
         }

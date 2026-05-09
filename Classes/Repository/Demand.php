@@ -25,6 +25,11 @@ final class Demand
     /** Quick date presets; 'custom' means use dateFrom/dateTo fields directly */
     public const PERIOD_OPTIONS = ['', '24h', '7d', '30d'];
 
+    public const TRAFFIC_TYPE_ALL = '';
+    public const TRAFFIC_TYPE_HUMAN = 'human';
+    public const TRAFFIC_TYPE_BOT = 'bot';
+    public const TRAFFIC_TYPE_OPTIONS = [self::TRAFFIC_TYPE_ALL, self::TRAFFIC_TYPE_HUMAN, self::TRAFFIC_TYPE_BOT];
+
     public function __construct(
         public readonly string $siteIdentifier = '',
         public readonly string $dateFrom = '',
@@ -37,6 +42,10 @@ final class Demand
         public readonly bool $groupByReferrer = false,
         /** When true, show only ignored entries; when false, show only active entries */
         public readonly bool $showIgnored = false,
+        /** Minimum hits per grouped row; 0 means no minimum */
+        public readonly int $minHitCount = 0,
+        /** Traffic type filter: '' = all, 'human' = is_bot=0, 'bot' = is_bot=1 */
+        public readonly string $trafficType = self::TRAFFIC_TYPE_ALL,
         public readonly string $orderField = self::DEFAULT_ORDER_FIELD,
         public readonly string $orderDirection = self::DEFAULT_ORDER_DIRECTION,
         public readonly int $page = 1,
@@ -52,6 +61,8 @@ final class Demand
         $orderDirection = strtoupper((string)($params['orderDirection'] ?? self::DEFAULT_ORDER_DIRECTION));
         $perPage = (int)($params['perPage'] ?? self::DEFAULT_LIMIT);
         $period = (string)($params['period'] ?? '');
+        $trafficType = (string)($params['trafficType'] ?? self::TRAFFIC_TYPE_ALL);
+        $minHitCount = max(0, (int)($params['minHitCount'] ?? 0));
 
         if (!in_array($orderField, self::ALLOWED_ORDER_FIELDS, true)) {
             $orderField = self::DEFAULT_ORDER_FIELD;
@@ -65,6 +76,9 @@ final class Demand
         if (!in_array($period, self::PERIOD_OPTIONS, true)) {
             $period = '';
         }
+        if (!in_array($trafficType, self::TRAFFIC_TYPE_OPTIONS, true)) {
+            $trafficType = self::TRAFFIC_TYPE_ALL;
+        }
 
         return new self(
             siteIdentifier: (string)($params['siteIdentifier'] ?? ''),
@@ -75,6 +89,8 @@ final class Demand
             urlFilter: (string)($params['urlFilter'] ?? ''),
             groupByReferrer: !empty($params['groupByReferrer']),
             showIgnored: !empty($params['showIgnored']),
+            minHitCount: $minHitCount,
+            trafficType: $trafficType,
             orderField: $orderField,
             orderDirection: $orderDirection,
             page: $page,
@@ -124,7 +140,9 @@ final class Demand
             || $this->dateFrom !== ''
             || $this->dateTo !== ''
             || $this->referrer !== ''
-            || $this->urlFilter !== '';
+            || $this->urlFilter !== ''
+            || $this->minHitCount > 0
+            || $this->trafficType !== self::TRAFFIC_TYPE_ALL;
     }
 
     /**
@@ -161,6 +179,12 @@ final class Demand
         }
         if ($this->showIgnored) {
             $params['showIgnored'] = '1';
+        }
+        if ($this->minHitCount > 0) {
+            $params['minHitCount'] = (string)$this->minHitCount;
+        }
+        if ($this->trafficType !== self::TRAFFIC_TYPE_ALL) {
+            $params['trafficType'] = $this->trafficType;
         }
         if ($this->perPage !== self::DEFAULT_LIMIT) {
             $params['perPage'] = $this->perPage;

@@ -147,7 +147,37 @@ final class DemandTest extends TestCase
             'period'         => [new Demand(period: '7d')],
             'referrer'       => [new Demand(referrer: 'example.com')],
             'urlFilter'      => [new Demand(urlFilter: 'https://example.com/missing')],
+            'minHitCount'    => [new Demand(minHitCount: 5)],
+            'trafficType'    => [new Demand(trafficType: Demand::TRAFFIC_TYPE_HUMAN)],
         ];
+    }
+
+    #[Test]
+    public function negativeMinHitCountIsClampedToZero(): void
+    {
+        $request = (new ServerRequest('https://example.com/'))
+            ->withQueryParams(['minHitCount' => '-7']);
+
+        self::assertSame(0, Demand::fromRequest($request)->minHitCount);
+    }
+
+    #[Test]
+    public function invalidTrafficTypeFallsBackToAll(): void
+    {
+        $request = (new ServerRequest('https://example.com/'))
+            ->withQueryParams(['trafficType' => 'aliens']);
+
+        self::assertSame(Demand::TRAFFIC_TYPE_ALL, Demand::fromRequest($request)->trafficType);
+    }
+
+    #[Test]
+    public function getStateParamsIncludesMinHitCountAndTrafficTypeWhenSet(): void
+    {
+        $demand = new Demand(minHitCount: 5, trafficType: Demand::TRAFFIC_TYPE_HUMAN);
+        $params = $demand->getStateParams();
+
+        self::assertSame('5', $params['minHitCount']);
+        self::assertSame(Demand::TRAFFIC_TYPE_HUMAN, $params['trafficType']);
     }
 
     #[Test]

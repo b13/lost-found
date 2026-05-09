@@ -4,14 +4,15 @@ Track, analyze, and manage 404 errors across your TYPO3 websites.
 
 A PSR-15 middleware captures every 404 response and stores it with URL,
 referrer, user agent, and site context — no frontend changes required.
-Editors can review, filter, and clean up errors directly in the backend.
+Editors can review, filter, and clean up errors directly in the backend,
+and a dashboard widget surfaces the most impactful broken links at a glance.
 
 For redirect creation, pattern rules, and advanced bot filtering, see
 [Link Monitor Pro](https://b13.com).
 
 ## Requirements
 
-- TYPO3 v13.4+
+- TYPO3 v13.4+ or v14.0+
 - PHP 8.2+
 
 ## Installation
@@ -26,63 +27,115 @@ Then set up the database tables:
 vendor/bin/typo3 extension:setup -e link_monitor
 ```
 
+The extension's optional features depend on TYPO3 system extensions:
+
+- The scheduled cleanup task requires `typo3/cms-scheduler`.
+- The dashboard widget requires `typo3/cms-dashboard`.
+
+Both are installed automatically when present in your project; if not,
+the extension still works for tracking and the backend module.
+
 ## How It Works
 
 1. A visitor requests a URL that does not exist
 2. TYPO3 returns a 404 response
 3. The `CaptureNotFoundMiddleware` intercepts the response after page resolution
-4. Bot traffic is filtered out automatically (basic user agent detection)
-5. Backend users browsing the site are never tracked
-6. The request URL, referrer, user agent, and site identifier are stored in
-   `tx_link_monitor_entry`
+4. Backend users browsing the site are never tracked
+5. The request URL is normalized (UTM and other tracking parameters stripped,
+   remaining query parameters sorted, fragment removed)
+6. Bot traffic is either classified or excluded based on configuration
+7. A short cache-backed rate limit prevents 404 spikes from overwhelming
+   the database
+8. The request is stored in `tx_link_monitor_entry`
 
 ## Backend Module
 
-The **Link Monitor** module is located under **Site** in the TYPO3 backend
-(alongside Redirects and Site Configuration).
+The **Link Monitor** module lives under **Link Management** in the TYPO3 backend
+(alongside Redirects in v14; the group is registered automatically in v13).
 
 Features:
-- Paginated list of all recorded 404 hits
-- Filter by site and date range
-- Select and bulk-delete individual entries
-- Delete all entries at once (optionally scoped to a site)
 
-No TSconfig or access configuration required — standard backend user access
-to the Site module is sufficient.
+- Paginated list of all recorded 404 hits, grouped by URL with hit counts
+- Filter by site, period (24h / 7d / 30d / custom), referrer, minimum hits,
+  and traffic type (humans only / bots only / all)
+- Sort by hit count, last seen, first seen, URL, or site
+- Drill down into the referrer breakdown for any URL
+- Mark URLs as ignored, restore them, or bulk-delete
+- CSV export of the current filtered list
+- Toggle to view ignored entries
 
-## Bot Filtering
+## Dashboard Widget
 
-A basic set of known bot user agent patterns is applied on every request.
-Entries from crawlers, monitoring tools, and headless clients are discarded
-before they reach the database.
+A **Top 404 URLs** widget can be added to any TYPO3 dashboard. It shows
+the most frequently requested 404 URLs above a configurable threshold,
+with a configurable time window of 24 hours or 7 days. Bots and ignored
+entries are excluded from the widget.
 
-The following pattern groups are matched (case-insensitive):
+The widget links directly to the backend module so editors can act on
+the issue in one click.
 
-`bot`, `crawl`, `spider`, `slurp`, `mediapartners`, `fetcher`,
-`lighthouse`, `pingdom`, `monitor`, `checker`, `wget`, `curl`,
-`python-requests`, `go-http-client`, `facebookexternalhit`,
-`twitterbot`, `linkedinbot`
+## Scheduled Cleanup
 
-For manageable, editor-controlled filter lists, see **Link Monitor Pro**.
+A scheduler task automatically removes entries older than the configured
+retention period. Add the task in the TYPO3 Scheduler module — it picks up
+its retention settings from the extension configuration.
 
-## Cleanup
-
-Remove entries older than the default retention period (90 days):
+The same logic is also exposed as a CLI command for cron-based deployments:
 
 ```bash
 vendor/bin/typo3 link-monitor:cleanup
 ```
 
-Options:
-
 | Option | Default | Description |
 |---|---|---|
-| `--retention-days` | `90` | Delete entries older than N days |
+| `--retention-days` | extension config | Delete entries older than N days |
 | `--dry-run` | — | Preview without deleting |
+| `--include-ignored` | extension config | Also delete ignored entries |
 
-Add this command to the TYPO3 scheduler (recommended: once per day).
+## Configuration
 
-For per-site retention configuration, see **Link Monitor Pro**.
+All settings are managed through TYPO3's Extension Configuration (Settings →
+Extension Configuration → link_monitor):
+
+| Setting | Default | Description |
+|---|---|---|
+| `retentionDays` | `30` | Days to keep entries before scheduled cleanup |
+| `rateLimitSeconds` | `60` | Min interval between full INSERTs for the same URL |
+| `stripQueryParameters` | `utm_*,gclid,fbclid` | Comma-separated query parameters to strip during normalization |
+| `botPatterns` | (default list) | Newline-separated user-agent substrings classifying bot traffic |
+| `botHandling` | `classify` | `classify` records bot traffic with a flag; `exclude` discards it |
+| `dashboardWidgetThreshold` | `5` | Min hits for a URL to appear in the widget |
+| `dashboardWidgetTimeframe` | `7d` | Widget time window (`24h` or `7d`) |
+| `cleanupIgnoredEntries` | `false` | Whether scheduled cleanup also deletes ignored entries |
+
+## URL Normalization
+
+Before storage and lookup the requested URL is normalized so logically
+equivalent URLs deduplicate correctly:
+
+- Tracking parameters (`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`,
+  `utm_content`, `gclid`, `fbclid` by default) are stripped — extend the list
+  in extension configuration as needed.
+- Remaining query parameters are sorted alphabetically.
+- Fragment identifiers (`#…`) are always removed.
+
+This means `/page?utm_source=newsletter&id=1` and `/page?id=1&utm_campaign=spring`
+are tracked as the same URL with a combined hit count.
+
+## Bot Filtering
+
+Bot traffic is classified by a configurable list of user-agent substrings.
+The default list covers the most common search-engine crawlers, monitoring
+tools, and HTTP libraries.
+
+In `botHandling = classify` mode (default), bot requests are stored and
+flagged so editors can filter them out (or in) per query. In `exclude`
+mode, bot requests are dropped at capture time and never written to the
+database — useful when the volume of bot 404s would otherwise dwarf the
+human traffic you actually want to triage.
+
+For pattern-based, editor-managed bot rules with regex matching and per-site
+overrides, see **Link Monitor Pro**.
 
 ## Multi-Site Support
 
@@ -90,15 +143,34 @@ The site identifier from TYPO3's site configuration is stored alongside each
 entry. The backend module allows filtering by site, and the cleanup command
 can be scoped per site in the Pro version.
 
+## Events
+
+A PSR-14 event `B13\LinkMonitor\Event\NotFoundCapturedEvent` is dispatched
+after each successful capture (rate-limited duplicates do not fire the event).
+Listen to it to integrate with Slack, monitoring, or external alerting:
+
+```php
+use B13\LinkMonitor\Event\NotFoundCapturedEvent;
+
+final class NotifySlackOn404Listener
+{
+    public function __invoke(NotFoundCapturedEvent $event): void
+    {
+        // $event->entry->url, ->referrer, ->siteIdentifier, ->isBot
+    }
+}
+```
+
 ## Privacy
 
 Only technical request data is stored: the requested URL, the referrer header,
-the raw user agent string, and the site identifier. No cookies, IP addresses,
-or personal data are recorded.
+the user agent string, the site identifier, and a bot/human classification.
+No cookies, IP addresses, names, or other personal data are recorded.
 
 Depending on your jurisdiction, the user agent string may be considered
-personal data. Use the cleanup scheduler to enforce a short retention period
-where required.
+personal data. The default 30-day retention plus the scheduled cleanup task
+are designed to keep storage minimal; tighten `retentionDays` further if
+your privacy policy requires it.
 
 ## License
 
