@@ -239,4 +239,82 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
         self::assertNotNull($captured);
         self::assertSame('https://example.com/missing', $captured->url);
     }
+
+    private function captureEntry(ServerRequest $request, array $configOverrides = []): NotFoundEntry
+    {
+        $captured = null;
+        $storage = $this->createMock(DatabaseStorage::class);
+        $storage->expects(self::once())
+            ->method('add')
+            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): void {
+                $captured = $entry;
+            });
+
+        $handler = $this->createMock(RequestHandlerInterface::class);
+        $handler->method('handle')->willReturn(new Response('php://temp', 404));
+
+        $this->makeSubject($storage, configOverrides: $configOverrides)->process($request, $handler);
+
+        self::assertNotNull($captured);
+        return $captured;
+    }
+
+    #[Test]
+    public function rawUserAgentIsNotStoredByDefault(): void
+    {
+        $entry = $this->captureEntry(
+            (new ServerRequest('https://example.com/missing'))->withHeader('User-Agent', 'Googlebot/2.1')
+        );
+
+        self::assertSame('', $entry->userAgent);
+        self::assertTrue($entry->isBot);
+    }
+
+    #[Test]
+    public function rawUserAgentIsStoredWhenEnabled(): void
+    {
+        $entry = $this->captureEntry(
+            (new ServerRequest('https://example.com/missing'))->withHeader('User-Agent', 'Mozilla/5.0 Chrome/120'),
+            ['storeUserAgent' => '1'],
+        );
+
+        self::assertSame('Mozilla/5.0 Chrome/120', $entry->userAgent);
+    }
+
+    #[Test]
+    public function referrerIsReducedToSchemeHostAndPathByDefault(): void
+    {
+        $entry = $this->captureEntry(
+            (new ServerRequest('https://example.com/missing'))
+                ->withHeader('User-Agent', 'Mozilla/5.0 Chrome/120')
+                ->withHeader('Referer', 'https://user:secret@search.example.org:8443/results?q=jane+doe#top')
+        );
+
+        self::assertSame('https://search.example.org:8443/results', $entry->referrer);
+    }
+
+    #[Test]
+    public function referrerWithoutHostIsDropped(): void
+    {
+        $entry = $this->captureEntry(
+            (new ServerRequest('https://example.com/missing'))
+                ->withHeader('User-Agent', 'Mozilla/5.0 Chrome/120')
+                ->withHeader('Referer', 'not a url')
+        );
+
+        self::assertSame('', $entry->referrer);
+    }
+
+    #[Test]
+    public function fullReferrerIsStoredWhenEnabled(): void
+    {
+        $entry = $this->captureEntry(
+            (new ServerRequest('https://example.com/missing'))
+                ->withHeader('User-Agent', 'Mozilla/5.0 Chrome/120')
+                ->withHeader('Referer', 'https://example.com/search?q=test'),
+            ['storeFullReferrer' => '1'],
+        );
+
+        self::assertSame('https://example.com/search?q=test', $entry->referrer);
+    }
 }

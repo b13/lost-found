@@ -30,6 +30,12 @@ facebookexternalhit
 twitterbot
 linkedinbot
 
+# cat=privacy//10; type=boolean; label=Store raw user agent: Persist the full User-Agent header of each 404 hit. Off by default; only the bot/human classification is stored. Enable temporarily for debugging and keep the retention period short.
+storeUserAgent = 0
+
+# cat=privacy//20; type=boolean; label=Store full referrer: Persist the referrer including query string and fragment. Off by default; only scheme, host and path are stored, because query strings can contain search terms or session data.
+storeFullReferrer = 0
+
 # cat=dashboard//10; type=int+; label=Dashboard widget threshold: Minimum hit count for a URL to appear in the "Top 404 URLs" dashboard widget.
 dashboardWidgetThreshold = 5
 

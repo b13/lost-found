@@ -34,6 +34,8 @@ final class ExtensionConfiguration
     public const DEFAULT_DASHBOARD_THRESHOLD = 5;
     public const DEFAULT_DASHBOARD_TIMEFRAME = self::TIMEFRAME_7D;
     public const DEFAULT_CLEANUP_IGNORED_ENTRIES = false;
+    public const DEFAULT_STORE_USER_AGENT = false;
+    public const DEFAULT_STORE_FULL_REFERRER = false;
 
     public const DEFAULT_BOT_PATTERNS = [
         'bot', 'crawl', 'spider', 'slurp', 'mediapartners',
@@ -98,6 +100,24 @@ final class ExtensionConfiguration
     public function getCleanupIgnoredEntries(): bool
     {
         return (bool)$this->get('cleanupIgnoredEntries', self::DEFAULT_CLEANUP_IGNORED_ENTRIES);
+    }
+
+    /**
+     * Whether the raw User-Agent header is persisted. Off by default: the bot
+     * classification is stored separately and is all the module needs.
+     */
+    public function getStoreUserAgent(): bool
+    {
+        return (bool)$this->get('storeUserAgent', self::DEFAULT_STORE_USER_AGENT);
+    }
+
+    /**
+     * Whether the referrer is persisted including query string and fragment.
+     * Off by default: only scheme, host and path are kept.
+     */
+    public function getStoreFullReferrer(): bool
+    {
+        return (bool)$this->get('storeFullReferrer', self::DEFAULT_STORE_FULL_REFERRER);
     }
 
     private function get(string $path, mixed $default): mixed

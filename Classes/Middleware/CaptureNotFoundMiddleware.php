@@ -76,8 +76,11 @@ final class CaptureNotFoundMiddleware implements MiddlewareInterface
 
         $entry = new NotFoundEntry(
             url: $url,
-            referrer: $request->getHeaderLine('Referer'),
-            userAgent: $userAgent,
+            referrer: $this->config->getStoreFullReferrer()
+                ? $request->getHeaderLine('Referer')
+                : $this->reduceReferrer($request->getHeaderLine('Referer')),
+            // The classification below is all the module needs; the raw header is opt-in.
+            userAgent: $this->config->getStoreUserAgent() ? $userAgent : '',
             siteIdentifier: $siteIdentifier,
             tstamp: time(),
             isBot: $isBot,
@@ -88,5 +91,23 @@ final class CaptureNotFoundMiddleware implements MiddlewareInterface
         $this->eventDispatcher->dispatch(new NotFoundCapturedEvent($entry));
 
         return $response;
+    }
+
+    /**
+     * Keeps scheme, host, port and path of a referrer and drops query string,
+     * fragment and credentials, which may carry search terms or session data.
+     */
+    private function reduceReferrer(string $referrer): string
+    {
+        if ($referrer === '') {
+            return '';
+        }
+        $parts = parse_url($referrer);
+        if ($parts === false || !isset($parts['host'])) {
+            return '';
+        }
+        return ($parts['scheme'] ?? 'https') . '://' . $parts['host']
+            . (isset($parts['port']) ? ':' . $parts['port'] : '')
+            . ($parts['path'] ?? '/');
     }
 }

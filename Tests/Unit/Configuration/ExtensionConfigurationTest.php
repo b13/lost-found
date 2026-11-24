@@ -39,6 +39,8 @@ final class ExtensionConfigurationTest extends TestCase
         self::assertSame('7d', $subject->getDashboardWidgetTimeframe());
         self::assertSame('classify', $subject->getBotHandling());
         self::assertFalse($subject->getCleanupIgnoredEntries());
+        self::assertFalse($subject->getStoreUserAgent());
+        self::assertFalse($subject->getStoreFullReferrer());
     }
 
     #[Test]
@@ -51,6 +53,8 @@ final class ExtensionConfigurationTest extends TestCase
             'dashboardWidgetTimeframe' => '24h',
             'botHandling' => 'exclude',
             'cleanupIgnoredEntries' => '1',
+            'storeUserAgent' => '1',
+            'storeFullReferrer' => '1',
         ]);
 
         self::assertSame(60, $subject->getRetentionDays());
@@ -59,6 +63,8 @@ final class ExtensionConfigurationTest extends TestCase
         self::assertSame('24h', $subject->getDashboardWidgetTimeframe());
         self::assertSame('exclude', $subject->getBotHandling());
         self::assertTrue($subject->getCleanupIgnoredEntries());
+        self::assertTrue($subject->getStoreUserAgent());
+        self::assertTrue($subject->getStoreFullReferrer());
     }
 
     #[Test]
