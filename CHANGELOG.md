@@ -3,7 +3,7 @@
 All notable changes to `b13/link-monitor` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project follows [Semantic Versioning](https://semver.org/).
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
@@ -40,7 +40,16 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Default retention period reduced from 90 to 30 days, matching the PRD.
+- **The raw user agent is no longer stored by default.** The bot/human
+  classification in `is_bot` and `user_agent_category` is all the module
+  needs, so `user_agent` stays empty unless `storeUserAgent` is enabled.
+  Rows recorded before the update keep their value until the retention
+  cleanup removes them.
+- **The referrer is stored without query string and fragment by default.**
+  Only scheme, host, and path are kept, because query strings can carry
+  search terms or session data. Enable `storeFullReferrer` to keep the full
+  value.
+- Default retention period reduced from 90 to 30 days.
 - `BotDetector` patterns are now read from extension configuration; the
   hardcoded list serves as a fallback when no patterns are configured.
 - `DatabaseStorage::deleteOlderThan()` accepts an `includeIgnored` flag
@@ -48,12 +57,20 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - The CLI command `link-monitor:cleanup` defaults its retention from
   extension configuration when `--retention-days` is not given.
 
+### Documentation
+
+- **Documentation chapters** for installation, the backend module, the
+  dashboard widget, cleanup, configuration, privacy, and events in
+  `Documentation/`.
+- **README** no longer refers to a commercial edition and describes the new
+  privacy defaults.
+
 ### Soft dependencies
 
 - `typo3/cms-scheduler` (suggested) — required for the cleanup task.
 - `typo3/cms-dashboard` (suggested) — required for the dashboard widget.
 
-## [0.1.0] – 2026-04
+## [0.1.0] — 2026-04-13
 
 Initial alpha release.
 

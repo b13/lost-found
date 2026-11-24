@@ -3,12 +3,13 @@
 Track, analyze, and manage 404 errors across your TYPO3 websites.
 
 A PSR-15 middleware captures every 404 response and stores it with URL,
-referrer, user agent, and site context — no frontend changes required.
+referrer, site context, and a bot/human classification—no frontend changes
+required.
 Editors can review, filter, and clean up errors directly in the backend,
 and a dashboard widget surfaces the most impactful broken links at a glance.
 
-For redirect creation, pattern rules, and advanced bot filtering, see
-[Link Monitor Pro](https://b13.com).
+Full documentation lives in [Documentation/](Documentation/Index.md), release
+notes in [CHANGELOG.md](CHANGELOG.md).
 
 ## Requirements
 
@@ -107,6 +108,8 @@ Extension Configuration → link_monitor):
 | `dashboardWidgetThreshold` | `5` | Min hits for a URL to appear in the widget |
 | `dashboardWidgetTimeframe` | `7d` | Widget time window (`24h` or `7d`) |
 | `cleanupIgnoredEntries` | `false` | Whether scheduled cleanup also deletes ignored entries |
+| `storeUserAgent` | `false` | Persist the raw User-Agent header (for debugging only) |
+| `storeFullReferrer` | `false` | Persist the referrer including query string and fragment |
 
 ## URL Normalization
 
@@ -134,14 +137,10 @@ mode, bot requests are dropped at capture time and never written to the
 database — useful when the volume of bot 404s would otherwise dwarf the
 human traffic you actually want to triage.
 
-For pattern-based, editor-managed bot rules with regex matching and per-site
-overrides, see **Link Monitor Pro**.
-
 ## Multi-Site Support
 
 The site identifier from TYPO3's site configuration is stored alongside each
-entry. The backend module allows filtering by site, and the cleanup command
-can be scoped per site in the Pro version.
+entry. The backend module allows filtering by site.
 
 ## Events
 
@@ -156,21 +155,26 @@ final class NotifySlackOn404Listener
 {
     public function __invoke(NotFoundCapturedEvent $event): void
     {
-        // $event->entry->url, ->referrer, ->siteIdentifier, ->isBot
+        // $event->entry->url, ->referrer, ->siteIdentifier, ->isBot, ->userAgentCategory
     }
 }
 ```
 
 ## Privacy
 
-Only technical request data is stored: the requested URL, the referrer header,
-the user agent string, the site identifier, and a bot/human classification.
-No cookies, IP addresses, names, or other personal data are recorded.
+By default only technical request data is stored: the requested URL
+(normalized, tracking parameters removed), the referrer reduced to scheme,
+host, and path, the site identifier, and a bot/human classification. No
+cookies, IP addresses, user-agent strings, names, or other personal data are
+recorded.
 
-Depending on your jurisdiction, the user agent string may be considered
-personal data. The default 30-day retention plus the scheduled cleanup task
-are designed to keep storage minimal; tighten `retentionDays` further if
-your privacy policy requires it.
+Two settings widen this for debugging: `storeUserAgent` keeps the raw
+User-Agent header, and `storeFullReferrer` keeps the referrer's query string
+and fragment, which can contain search terms or session data. Enable them
+only temporarily and keep `retentionDays` short while they are on.
+
+The default 30-day retention plus the scheduled cleanup task keep storage
+minimal; tighten `retentionDays` further if your privacy policy requires it.
 
 ## License
 
@@ -178,9 +182,6 @@ GPL-2.0-or-later — see the [LICENSE](LICENSE) file for details.
 
 ## Related Extensions
 
-- **[Link Monitor Pro](https://b13.com)** — redirect creation with URL similarity
-  suggestions, pattern-based rules, error page grouping, advanced bot filtering,
-  and per-site retention configuration
 - **[Transparent Redirects](https://github.com/b13/transparent_redirects)** — manage
   TYPO3 redirects with full transparency
 
