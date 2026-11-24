@@ -2,7 +2,7 @@
 
 ## NotFoundCapturedEvent
 
-`B13\LinkMonitor\Event\NotFoundCapturedEvent` is dispatched after a 404 was
+`B13\LostFound\Event\NotFoundCapturedEvent` is dispatched after a 404 was
 stored. Hits dropped by the rate limit or by `botHandling = exclude` do not
 dispatch it.
 
@@ -13,7 +13,7 @@ The event carries the stored entry as `$event->entry` with the properties
 user agent is empty.
 
 ```php
-use B13\LinkMonitor\Event\NotFoundCapturedEvent;
+use B13\LostFound\Event\NotFoundCapturedEvent;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 #[AsEventListener]

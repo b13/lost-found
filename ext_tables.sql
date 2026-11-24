@@ -1,4 +1,4 @@
-CREATE TABLE tx_link_monitor_entry (
+CREATE TABLE tx_lostfound_entry (
     uid int(11) NOT NULL AUTO_INCREMENT,
     pid int(11) DEFAULT 0 NOT NULL,
     url varchar(2048) DEFAULT '' NOT NULL,

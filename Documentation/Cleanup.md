@@ -5,14 +5,14 @@ It has to be scheduled—nothing deletes old entries on its own.
 
 ## Scheduler Task
 
-Add *Link Monitor: Clean up old 404 entries* in the Scheduler module. The task
+Add *Lost & Found: Clean up old 404 entries* in the Scheduler module. The task
 reads retention and the ignored-entry setting from the extension
 configuration.
 
 ## Console Command
 
 ```bash
-vendor/bin/typo3 link-monitor:cleanup
+vendor/bin/typo3 lost-found:cleanup
 ```
 
 | Option | Default | Description |

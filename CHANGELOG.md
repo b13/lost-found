@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `b13/link-monitor` are documented in this file.
+All notable changes to `b13/lost-found` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -30,16 +30,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Traffic-type filter** in the backend module — show humans only, bots
   only, or all traffic.
 - New columns `is_bot` and `user_agent_category` on
-  `tx_link_monitor_entry` (TYPO3 Doctrine schema migrator picks them up
+  `tx_lostfound_entry` (TYPO3 Doctrine schema migrator picks them up
   via `extension:setup` or Install Tool → Analyze database).
 - New module group `link_management` registered in v13 (and merged with
-  the v14 core registration). The Link Monitor module now lives under
+  the v14 core registration). The Lost & Found module now lives under
   Link Management instead of Site.
 - Tests for the new services, plus extended coverage for the existing
   middleware and command (now 70+ tests across unit and functional).
 
 ### Changed
 
+- **Renamed to Lost & Found.** The package is now `b13/lost-found`, the
+  extension key `lost_found`, the PHP namespace `B13\LostFound`, the table
+  `tx_lostfound_entry`, and the CLI command `lost-found:cleanup`. Anyone who
+  installed a development version of `b13/link-monitor` needs to switch the
+  package, run the database schema update, re-grant module access to editor
+  groups, and re-add the scheduler task and the dashboard widget. Entries in
+  the old table are not migrated.
 - **The raw user agent is no longer stored by default.** The bot/human
   classification in `is_bot` and `user_agent_category` is all the module
   needs, so `user_agent` stays empty unless `storeUserAgent` is enabled.
@@ -54,7 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   hardcoded list serves as a fallback when no patterns are configured.
 - `DatabaseStorage::deleteOlderThan()` accepts an `includeIgnored` flag
   to optionally skip ignored entries during cleanup.
-- The CLI command `link-monitor:cleanup` defaults its retention from
+- The CLI command `lost-found:cleanup` defaults its retention from
   extension configuration when `--retention-days` is not given.
 
 ### Documentation
@@ -75,14 +82,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Initial alpha release.
 
 - PSR-15 middleware (`CaptureNotFoundMiddleware`) capturing 404 responses.
-- `tx_link_monitor_entry` schema with URL, referrer, user agent,
+- `tx_lostfound_entry` schema with URL, referrer, user agent,
   site identifier, status.
 - Backend module with paginated list view, filters (site, period,
   referrer, URL), sorting, ignore/restore actions, bulk delete, CSV export,
   and grouped-by-referrer drill-down.
 - Bot detection via hardcoded user-agent substring list.
 - 60-second cache-backed rate limit per URL+site combination.
-- CLI command `link-monitor:cleanup` with `--retention-days` and
+- CLI command `lost-found:cleanup` with `--retention-days` and
   `--dry-run` options.
 - PSR-14 event `NotFoundCapturedEvent` dispatched after capture.
 - 46 unit + 14 functional tests.

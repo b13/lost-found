@@ -1,6 +1,6 @@
 # Privacy
 
-Link Monitor is built to record what is broken, not who ran into it.
+Lost & Found is built to record what is broken, not who ran into it.
 
 ## What Is Stored
 
@@ -41,5 +41,5 @@ the update keep these values until the cleanup removes them. To clear them
 right away:
 
 ```sql
-UPDATE tx_link_monitor_entry SET user_agent = '';
+UPDATE tx_lostfound_entry SET user_agent = '';
 ```

@@ -2,23 +2,23 @@
 declare(strict_types=1);
 
 /*
- * This file is part of TYPO3 CMS-based extension "link_monitor" by b13.
+ * This file is part of TYPO3 CMS-based extension "lost_found" by b13.
  *
  * It is free software; you can redistribute it and/or modify it under
  * the terms of the GNU General Public License, either version 2
  * of the License, or any later version.
  */
 
-namespace B13\LinkMonitor\Storage;
+namespace B13\LostFound\Storage;
 
-use B13\LinkMonitor\DTO\NotFoundEntry;
+use B13\LostFound\DTO\NotFoundEntry;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
 class DatabaseStorage
 {
-    public const TABLE_NAME = 'tx_link_monitor_entry';
+    public const TABLE_NAME = 'tx_lostfound_entry';
 
     public function __construct(
         protected readonly ConnectionPool $connectionPool,

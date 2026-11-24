@@ -1,4 +1,4 @@
-# Link Monitor for TYPO3
+# Lost & Found for TYPO3
 
 Track, analyze, and manage 404 errors across your TYPO3 websites.
 
@@ -19,13 +19,13 @@ notes in [CHANGELOG.md](CHANGELOG.md).
 ## Installation
 
 ```bash
-composer require b13/link-monitor
+composer require b13/lost-found
 ```
 
 Then set up the database tables:
 
 ```bash
-vendor/bin/typo3 extension:setup -e link_monitor
+vendor/bin/typo3 extension:setup -e lost_found
 ```
 
 The extension's optional features depend on TYPO3 system extensions:
@@ -47,11 +47,11 @@ the extension still works for tracking and the backend module.
 6. Bot traffic is either classified or excluded based on configuration
 7. A short cache-backed rate limit prevents 404 spikes from overwhelming
    the database
-8. The request is stored in `tx_link_monitor_entry`
+8. The request is stored in `tx_lostfound_entry`
 
 ## Backend Module
 
-The **Link Monitor** module lives under **Link Management** in the TYPO3 backend
+The **Lost & Found** module lives under **Link Management** in the TYPO3 backend
 (alongside Redirects in v14; the group is registered automatically in v13).
 
 Features:
@@ -84,7 +84,7 @@ its retention settings from the extension configuration.
 The same logic is also exposed as a CLI command for cron-based deployments:
 
 ```bash
-vendor/bin/typo3 link-monitor:cleanup
+vendor/bin/typo3 lost-found:cleanup
 ```
 
 | Option | Default | Description |
@@ -96,7 +96,7 @@ vendor/bin/typo3 link-monitor:cleanup
 ## Configuration
 
 All settings are managed through TYPO3's Extension Configuration (Settings →
-Extension Configuration → link_monitor):
+Extension Configuration → lost_found):
 
 | Setting | Default | Description |
 |---|---|---|
@@ -144,12 +144,12 @@ entry. The backend module allows filtering by site.
 
 ## Events
 
-A PSR-14 event `B13\LinkMonitor\Event\NotFoundCapturedEvent` is dispatched
+A PSR-14 event `B13\LostFound\Event\NotFoundCapturedEvent` is dispatched
 after each successful capture (rate-limited duplicates do not fire the event).
 Listen to it to integrate with Slack, monitoring, or external alerting:
 
 ```php
-use B13\LinkMonitor\Event\NotFoundCapturedEvent;
+use B13\LostFound\Event\NotFoundCapturedEvent;
 
 final class NotifySlackOn404Listener
 {

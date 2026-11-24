@@ -2,21 +2,21 @@
 declare(strict_types=1);
 
 /*
- * This file is part of TYPO3 CMS-based extension "link_monitor" by b13.
+ * This file is part of TYPO3 CMS-based extension "lost_found" by b13.
  *
  * It is free software; you can redistribute it and/or modify it under
  * the terms of the GNU General Public License, either version 2
  * of the License, or any later version.
  */
 
-namespace B13\LinkMonitor\Configuration;
+namespace B13\LostFound\Configuration;
 
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration as CoreExtensionConfiguration;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationExtensionNotConfiguredException;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationPathDoesNotExistException;
 
 /**
- * Typed wrapper around TYPO3's ExtensionConfiguration for the link_monitor extension.
+ * Typed wrapper around TYPO3's ExtensionConfiguration for the lost_found extension.
  * Centralizes defaults so a fresh install works without LocalConfiguration entries.
  */
 final class ExtensionConfiguration
@@ -123,7 +123,7 @@ final class ExtensionConfiguration
     private function get(string $path, mixed $default): mixed
     {
         try {
-            $value = $this->coreConfig->get('link_monitor', $path);
+            $value = $this->coreConfig->get('lost_found', $path);
             return $value !== null ? $value : $default;
         } catch (ExtensionConfigurationExtensionNotConfiguredException | ExtensionConfigurationPathDoesNotExistException) {
             return $default;

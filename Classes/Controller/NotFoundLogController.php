@@ -2,18 +2,18 @@
 declare(strict_types=1);
 
 /*
- * This file is part of TYPO3 CMS-based extension "link_monitor" by b13.
+ * This file is part of TYPO3 CMS-based extension "lost_found" by b13.
  *
  * It is free software; you can redistribute it and/or modify it under
  * the terms of the GNU General Public License, either version 2
  * of the License, or any later version.
  */
 
-namespace B13\LinkMonitor\Controller;
+namespace B13\LostFound\Controller;
 
-use B13\LinkMonitor\Repository\Demand;
-use B13\LinkMonitor\Repository\NotFoundRepository;
-use B13\LinkMonitor\Storage\DatabaseStorage;
+use B13\LostFound\Repository\Demand;
+use B13\LostFound\Repository\NotFoundRepository;
+use B13\LostFound\Storage\DatabaseStorage;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
@@ -50,7 +50,7 @@ final class NotFoundLogController
         }
 
         $demand = Demand::fromRequest($request);
-        $moduleUrl = (string)$this->uriBuilder->buildUriFromRoute('link_monitor_log');
+        $moduleUrl = (string)$this->uriBuilder->buildUriFromRoute('lost_found_log');
         $requestUri = $request->getAttribute('normalizedParams')->getRequestUri();
 
         $entries = $this->repository->findByDemandGrouped($demand);
@@ -76,7 +76,7 @@ final class NotFoundLogController
 
         $view = $this->moduleTemplateFactory->create($request);
         $view->setTitle(
-            $this->getLanguageService()->sL('LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:module.title')
+            $this->getLanguageService()->sL('LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:module.title')
         );
 
         $this->registerDocHeaderButtons($view, $requestUri);
@@ -124,7 +124,7 @@ final class NotFoundLogController
                 'showIgnored' => (string)($body['showIgnored'] ?? ''),
                 'urlFilter' => (string)($body['urlFilter'] ?? ''),
             ]);
-            $redirectUrl = $this->uriBuilder->buildUriFromRoute('link_monitor_log', $filterParams);
+            $redirectUrl = $this->uriBuilder->buildUriFromRoute('lost_found_log', $filterParams);
             return new RedirectResponse((string)$redirectUrl);
         }
 
@@ -150,7 +150,7 @@ final class NotFoundLogController
             $this->repository->deleteAll($siteIdentifier !== '' ? $siteIdentifier : null);
         }
 
-        return new RedirectResponse($returnUrl ?: (string)$this->uriBuilder->buildUriFromRoute('link_monitor_log'));
+        return new RedirectResponse($returnUrl ?: (string)$this->uriBuilder->buildUriFromRoute('lost_found_log'));
     }
 
     private function handleExportCsv(ServerRequestInterface $request): ResponseInterface
@@ -184,7 +184,7 @@ final class NotFoundLogController
             $output .= implode(';', $row) . "\r\n";
         }
 
-        $filename = 'link-monitor-' . date('Y-m-d') . '.csv';
+        $filename = 'lost-found-' . date('Y-m-d') . '.csv';
         $response = new Response();
         $response->getBody()->write($output);
         return $response
@@ -324,8 +324,8 @@ final class NotFoundLogController
         $buttonBar->addButton($reloadButton, ButtonBar::BUTTON_POSITION_RIGHT);
 
         $shortcutButton = $buttonBar->makeShortcutButton()
-            ->setRouteIdentifier('link_monitor_log')
-            ->setDisplayName($languageService->sL('LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:module.title'));
+            ->setRouteIdentifier('lost_found_log')
+            ->setDisplayName($languageService->sL('LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:module.title'));
         $buttonBar->addButton($shortcutButton, ButtonBar::BUTTON_POSITION_RIGHT);
     }
 

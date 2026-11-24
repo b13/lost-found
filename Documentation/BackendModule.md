@@ -1,6 +1,6 @@
 # Backend Module
 
-The module lives under **Link Management → Link Monitor**. In v14 it sits
+The module lives under **Link Management → Lost & Found**. In v14 it sits
 next to the core Redirects module; in v13 the extension registers the
 *Link Management* group itself.
 

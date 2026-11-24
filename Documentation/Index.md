@@ -1,6 +1,6 @@
-# Link Monitor for TYPO3
+# Lost & Found for TYPO3
 
-Link Monitor records every 404 response your TYPO3 sites send and shows them
+Lost & Found records every 404 response your TYPO3 sites send and shows them
 to editors in a backend module. You see which URLs break, how often, and
 where visitors came from—and you can triage them without touching TSconfig
 or log files.

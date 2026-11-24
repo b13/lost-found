@@ -2,13 +2,13 @@
 declare(strict_types=1);
 
 /*
- * This file is part of TYPO3 CMS-based extension "link_monitor" by b13.
+ * This file is part of TYPO3 CMS-based extension "lost_found" by b13.
  */
 
-namespace B13\LinkMonitor\Tests\Unit\BotDetector;
+namespace B13\LostFound\Tests\Unit\BotDetector;
 
-use B13\LinkMonitor\BotDetector\BotDetector;
-use B13\LinkMonitor\Configuration\ExtensionConfiguration;
+use B13\LostFound\BotDetector\BotDetector;
+use B13\LostFound\Configuration\ExtensionConfiguration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;

@@ -1,7 +1,7 @@
 # Configuration
 
 All settings live in the extension configuration:
-*Admin Tools → Settings → Extension Configuration → link_monitor*.
+*Admin Tools → Settings → Extension Configuration → lost_found*.
 
 ## General
 
@@ -56,7 +56,7 @@ when you see crawlers among the human hits.
 
 Within `rateLimitSeconds`, repeated hits on the same URL and site are not
 stored. This protects the database during 404 spikes, for example when a bot
-scans hundreds of paths. The limit uses the `link_monitor_rate_limit` cache,
+scans hundreds of paths. The limit uses the `lost_found_rate_limit` cache,
 which runs on the file cache backend by default. On setups with several web
 servers, move it to a shared backend such as Redis, otherwise each server
 counts on its own.

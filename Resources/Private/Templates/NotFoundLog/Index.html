@@ -6,7 +6,7 @@
 
 <f:section name="Content">
 
-<h1><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:module.title"/></h1>
+<h1><f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:module.title"/></h1>
 
 <!-- ============================================================ -->
 <!-- FILTER FORM (POST → PRG → GET, no write operations)         -->
@@ -31,7 +31,7 @@
         <f:for each="{periodPresets}" as="preset">
             <a href="{preset.url}"
                class="btn btn-sm {f:if(condition: preset.isActive, then: 'btn-primary', else: 'btn-default')}">
-                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:{preset.labelKey}"/>
+                <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:{preset.labelKey}"/>
             </a>
         </f:for>
     </div>
@@ -39,10 +39,10 @@
     <div class="form-row">
         <div class="form-group">
             <label class="form-label" for="filter-site">
-                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.site"/>
+                <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entry.site"/>
             </label>
             <select id="filter-site" name="siteIdentifier" class="form-select" onchange="this.form.submit()">
-                <option value=""><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.allSites"/></option>
+                <option value=""><f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.allSites"/></option>
                 <f:for each="{sites}" as="site">
                     <option value="{site}" <f:if condition="{demand.siteIdentifier} == '{site}'">selected="selected"</f:if>>{site}</option>
                 </f:for>
@@ -50,29 +50,29 @@
         </div>
         <div class="form-group">
             <label class="form-label" for="filter-referrer">
-                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.referrer"/>
+                <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entry.referrer"/>
             </label>
             <input id="filter-referrer" type="text" name="referrer" class="form-control"
                    value="{demand.referrer}"
-                   placeholder="{f:translate(key: 'LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.referrerPlaceholder')}"/>
+                   placeholder="{f:translate(key: 'LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.referrerPlaceholder')}"/>
         </div>
         <f:if condition="{demand.period} == ''">
             <div class="form-group">
                 <label class="form-label" for="filter-date-from">
-                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.dateFrom"/>
+                    <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.dateFrom"/>
                 </label>
                 <input id="filter-date-from" type="date" name="dateFrom" class="form-control" value="{demand.dateFrom}"/>
             </div>
             <div class="form-group">
                 <label class="form-label" for="filter-date-to">
-                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.dateTo"/>
+                    <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.dateTo"/>
                 </label>
                 <input id="filter-date-to" type="date" name="dateTo" class="form-control" value="{demand.dateTo}"/>
             </div>
         </f:if>
         <div class="form-group">
             <label class="form-label" for="filter-min-hits">
-                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.minHitCount"/>
+                <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.minHitCount"/>
             </label>
             <input id="filter-min-hits" type="number" min="0" name="minHitCount" class="form-control"
                    value="{f:if(condition: '{demand.minHitCount} > 0', then: demand.minHitCount, else: '')}"
@@ -80,23 +80,23 @@
         </div>
         <div class="form-group">
             <label class="form-label" for="filter-traffic-type">
-                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.trafficType"/>
+                <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.trafficType"/>
             </label>
             <select id="filter-traffic-type" name="trafficType" class="form-select" onchange="this.form.submit()">
                 <option value="" <f:if condition="{demand.trafficType} == ''">selected="selected"</f:if>>
-                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.trafficType.all"/>
+                    <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.trafficType.all"/>
                 </option>
                 <option value="human" <f:if condition="{demand.trafficType} == 'human'">selected="selected"</f:if>>
-                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.trafficType.human"/>
+                    <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.trafficType.human"/>
                 </option>
                 <option value="bot" <f:if condition="{demand.trafficType} == 'bot'">selected="selected"</f:if>>
-                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.trafficType.bot"/>
+                    <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.trafficType.bot"/>
                 </option>
             </select>
         </div>
         <div class="form-group">
             <label class="form-label" for="filter-per-page">
-                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.perPage"/>
+                <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.perPage"/>
             </label>
             <select id="filter-per-page" name="perPage" class="form-select" onchange="this.form.submit()">
                 <f:for each="{perPageOptions}" as="option">
@@ -106,11 +106,11 @@
         </div>
         <div class="form-group align-self-end">
             <button type="submit" class="btn btn-default">
-                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.apply"/>
+                <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.apply"/>
             </button>
             <f:if condition="{demand.hasActiveFilter}">
                 <a href="{moduleUrl}" class="btn btn-link">
-                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.reset"/>
+                    <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.reset"/>
                 </a>
             </f:if>
         </div>
@@ -121,11 +121,11 @@
 <f:if condition="{demand.urlFilter}">
     <div class="alert alert-info d-flex align-items-start mt-3" role="alert">
         <div class="flex-grow-1">
-            <strong><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.urlFilterActive"/></strong><br/>
+            <strong><f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.urlFilterActive"/></strong><br/>
             <code>{demand.urlFilter}</code>
         </div>
         <a href="{clearUrlFilterUrl}" class="btn btn-sm btn-default ms-3">
-            <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:filter.urlFilterClear"/>
+            <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.urlFilterClear"/>
         </a>
     </div>
 </f:if>
@@ -144,23 +144,23 @@
                 <f:then>
                     <f:if condition="{demand.groupByReferrer}">
                         <f:then>
-                            <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entries.summaryGrouped"
+                            <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entries.summaryGrouped"
                                          arguments="{0: totalUrls, 1: totalHits}"/>
                         </f:then>
                         <f:else>
-                            <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entries.summary"
+                            <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entries.summary"
                                          arguments="{0: totalUrls, 1: totalHits}"/>
                         </f:else>
                     </f:if>
                     <f:if condition="{pagination.numberOfPages} > 1">
                         &nbsp;&mdash;&nbsp;
-                        <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entries.showing"
+                        <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entries.showing"
                                      arguments="{0: pagination.startRecord, 1: pagination.endRecord}"/>
                     </f:if>
                 </f:then>
                 <f:else>
                     <span class="text-muted">
-                        <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entries.empty"/>
+                        <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entries.empty"/>
                     </span>
                 </f:else>
             </f:if>
@@ -169,20 +169,20 @@
             <!-- Toggle groupByReferrer -->
             <a href="{toggleGroupByReferrerUrl}" class="btn btn-default btn-sm">
                 <f:if condition="{demand.groupByReferrer}">
-                    <f:then><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:toggle.groupByUrl"/></f:then>
-                    <f:else><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:toggle.groupByReferrer"/></f:else>
+                    <f:then><f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:toggle.groupByUrl"/></f:then>
+                    <f:else><f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:toggle.groupByReferrer"/></f:else>
                 </f:if>
             </a>
             <!-- Toggle show ignored -->
             <a href="{toggleShowIgnoredUrl}" class="btn btn-default btn-sm">
                 <f:if condition="{demand.showIgnored}">
-                    <f:then><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:toggle.showActive"/></f:then>
-                    <f:else><f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:toggle.showIgnored"/></f:else>
+                    <f:then><f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:toggle.showActive"/></f:then>
+                    <f:else><f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:toggle.showIgnored"/></f:else>
                 </f:if>
             </a>
             <!-- Export -->
             <a href="{exportUrl}" class="btn btn-default btn-sm">
-                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.exportCsv"/>
+                <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:action.exportCsv"/>
             </a>
             <!-- Bulk actions on selected rows -->
             <f:if condition="{entries}">
@@ -190,19 +190,19 @@
                     <f:then>
                         <!-- In ignored view: restore or delete -->
                         <button type="submit" name="action" value="restoreSelectedUrls" class="btn btn-default btn-sm">
-                            <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.restoreSelected"/>
+                            <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:action.restoreSelected"/>
                         </button>
                         <button type="submit" name="action" value="deleteSelectedUrls" class="btn btn-default btn-sm">
-                            <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.deleteSelected"/>
+                            <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:action.deleteSelected"/>
                         </button>
                     </f:then>
                     <f:else>
                         <!-- In active view: ignore or delete -->
                         <button type="submit" name="action" value="ignoreSelectedUrls" class="btn btn-default btn-sm">
-                            <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.ignoreSelected"/>
+                            <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:action.ignoreSelected"/>
                         </button>
                         <button type="submit" name="action" value="deleteSelectedUrls" class="btn btn-default btn-sm">
-                            <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.deleteSelected"/>
+                            <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:action.deleteSelected"/>
                         </button>
                     </f:else>
                 </f:if>
@@ -210,8 +210,8 @@
             <!-- Delete all (active or ignored, depending on current view) -->
             <f:if condition="{totalUrls} > 0">
                 <button type="submit" name="action" value="deleteAll" class="btn btn-danger btn-sm"
-                        onclick="return confirm('{f:translate(key: \'LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.deleteAll.confirm\')}')">
-                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.deleteAll"/>
+                        onclick="return confirm('{f:translate(key: \'LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:action.deleteAll.confirm\')}')">
+                    <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:action.deleteAll"/>
                 </button>
             </f:if>
         </div>
@@ -226,14 +226,14 @@
                         <th class="col-checkbox">
                             <span class="form-check form-check-type-toggle">
                                 <input type="checkbox" class="form-check-input" id="select-all"
-                                       title="{f:translate(key: 'LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:action.selectAll')}"
+                                       title="{f:translate(key: 'LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:action.selectAll')}"
                                        onclick="document.querySelectorAll('input[name=\'selectedUrls[]\']').forEach(cb => cb.checked = this.checked)"/>
                             </span>
                         </th>
                         <th>
                             <a href="{sortHeaders.site_identifier.url}"
                                class="{f:if(condition: sortHeaders.site_identifier.isActive, then: 'text-body')}">
-                                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.site"/>
+                                <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entry.site"/>
                                 <f:if condition="{sortHeaders.site_identifier.isActiveAsc}"><core:icon identifier="actions-sort-amount-up" size="small"/></f:if>
                                 <f:if condition="{sortHeaders.site_identifier.isActiveDesc}"><core:icon identifier="actions-sort-amount-down" size="small"/></f:if>
                             </a>
@@ -241,7 +241,7 @@
                         <th>
                             <a href="{sortHeaders.url.url}"
                                class="{f:if(condition: sortHeaders.url.isActive, then: 'text-body')}">
-                                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.url"/>
+                                <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entry.url"/>
                                 <f:if condition="{sortHeaders.url.isActiveAsc}"><core:icon identifier="actions-sort-amount-up" size="small"/></f:if>
                                 <f:if condition="{sortHeaders.url.isActiveDesc}"><core:icon identifier="actions-sort-amount-down" size="small"/></f:if>
                             </a>
@@ -251,20 +251,20 @@
                                 <f:then>
                                     <a href="{sortHeaders.referrer.url}"
                                        class="{f:if(condition: sortHeaders.referrer.isActive, then: 'text-body')}">
-                                        <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.referrer"/>
+                                        <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entry.referrer"/>
                                         <f:if condition="{sortHeaders.referrer.isActiveAsc}"><core:icon identifier="actions-sort-amount-up" size="small"/></f:if>
                                         <f:if condition="{sortHeaders.referrer.isActiveDesc}"><core:icon identifier="actions-sort-amount-down" size="small"/></f:if>
                                     </a>
                                 </f:then>
                                 <f:else>
-                                    <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.referrer"/>
+                                    <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entry.referrer"/>
                                 </f:else>
                             </f:if>
                         </th>
                         <th>
                             <a href="{sortHeaders.hit_count.url}"
                                class="{f:if(condition: sortHeaders.hit_count.isActive, then: 'text-body')}">
-                                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.hitCount"/>
+                                <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entry.hitCount"/>
                                 <f:if condition="{sortHeaders.hit_count.isActiveAsc}"><core:icon identifier="actions-sort-amount-up" size="small"/></f:if>
                                 <f:if condition="{sortHeaders.hit_count.isActiveDesc}"><core:icon identifier="actions-sort-amount-down" size="small"/></f:if>
                             </a>
@@ -272,7 +272,7 @@
                         <th class="col-datetime">
                             <a href="{sortHeaders.first_seen.url}"
                                class="{f:if(condition: sortHeaders.first_seen.isActive, then: 'text-body')}">
-                                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.firstSeen"/>
+                                <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entry.firstSeen"/>
                                 <f:if condition="{sortHeaders.first_seen.isActiveAsc}"><core:icon identifier="actions-sort-amount-up" size="small"/></f:if>
                                 <f:if condition="{sortHeaders.first_seen.isActiveDesc}"><core:icon identifier="actions-sort-amount-down" size="small"/></f:if>
                             </a>
@@ -280,7 +280,7 @@
                         <th class="col-datetime">
                             <a href="{sortHeaders.last_seen.url}"
                                class="{f:if(condition: sortHeaders.last_seen.isActive, then: 'text-body')}">
-                                <f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.lastSeen"/>
+                                <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entry.lastSeen"/>
                                 <f:if condition="{sortHeaders.last_seen.isActiveAsc}"><core:icon identifier="actions-sort-amount-up" size="small"/></f:if>
                                 <f:if condition="{sortHeaders.last_seen.isActiveDesc}"><core:icon identifier="actions-sort-amount-down" size="small"/></f:if>
                             </a>
@@ -309,8 +309,8 @@
                                     <f:else>
                                         <f:if condition="{entry.referrer_count} > 1">
                                             <f:then>
-                                                <a href="{entry.referrerDetailUrl}" title="{f:translate(key: 'LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.referrerDetailTitle')}">
-                                                    {entry.referrer_count}&#x00A0;<f:translate key="LLL:EXT:link_monitor/Resources/Private/Language/locallang_be.xlf:entry.referrers"/>
+                                                <a href="{entry.referrerDetailUrl}" title="{f:translate(key: 'LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entry.referrerDetailTitle')}">
+                                                    {entry.referrer_count}&#x00A0;<f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:entry.referrers"/>
                                                 </a>
                                             </f:then>
                                             <f:else>

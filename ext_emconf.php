@@ -1,7 +1,7 @@
 <?php
 $EM_CONF[$_EXTKEY] = [
-    'title' => 'Link Monitor',
-    'description' => '404 Tracking Extension for TYPO3',
+    'title' => 'Lost & Found',
+    'description' => 'Track and triage 404 errors in TYPO3: capture, filter, and clean up broken URLs in a backend module.',
     'category' => 'misc',
     'author' => 'b13 GmbH',
     'author_email' => 'typo3@b13.com',

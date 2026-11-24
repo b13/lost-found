@@ -2,22 +2,22 @@
 declare(strict_types=1);
 
 /*
- * This file is part of TYPO3 CMS-based extension "link_monitor" by b13.
+ * This file is part of TYPO3 CMS-based extension "lost_found" by b13.
  *
  * It is free software; you can redistribute it and/or modify it under
  * the terms of the GNU General Public License, either version 2
  * of the License, or any later version.
  */
 
-namespace B13\LinkMonitor\Tests\Functional\Repository;
+namespace B13\LostFound\Tests\Functional\Repository;
 
-use B13\LinkMonitor\Repository\Demand;
-use B13\LinkMonitor\Repository\NotFoundRepository;
+use B13\LostFound\Repository\Demand;
+use B13\LostFound\Repository\NotFoundRepository;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class NotFoundRepositoryFiltersTest extends FunctionalTestCase
 {
-    protected array $testExtensionsToLoad = ['typo3conf/ext/link_monitor'];
+    protected array $testExtensionsToLoad = ['typo3conf/ext/lost_found'];
 
     private NotFoundRepository $subject;
 
@@ -201,7 +201,7 @@ final class NotFoundRepositoryFiltersTest extends FunctionalTestCase
     #[\PHPUnit\Framework\Attributes\Test]
     public function countOlderThanCountsCorrectly(): void
     {
-        $storage = $this->get(\B13\LinkMonitor\Storage\DatabaseStorage::class);
+        $storage = $this->get(\B13\LostFound\Storage\DatabaseStorage::class);
 
         $old = (new \DateTimeImmutable('-100 days'))->getTimestamp();
         $new = (new \DateTimeImmutable('-1 day'))->getTimestamp();
@@ -217,7 +217,7 @@ final class NotFoundRepositoryFiltersTest extends FunctionalTestCase
     #[\PHPUnit\Framework\Attributes\Test]
     public function deleteOlderThanRespectsIncludeIgnoredFalse(): void
     {
-        $storage = $this->get(\B13\LinkMonitor\Storage\DatabaseStorage::class);
+        $storage = $this->get(\B13\LostFound\Storage\DatabaseStorage::class);
 
         $old = (new \DateTimeImmutable('-100 days'))->getTimestamp();
         $this->insertRow(['url' => 'https://example.com/active', 'tstamp' => $old, 'status' => 0]);

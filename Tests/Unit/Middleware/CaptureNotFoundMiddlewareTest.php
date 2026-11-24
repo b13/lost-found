@@ -2,22 +2,22 @@
 declare(strict_types=1);
 
 /*
- * This file is part of TYPO3 CMS-based extension "link_monitor" by b13.
+ * This file is part of TYPO3 CMS-based extension "lost_found" by b13.
  *
  * It is free software; you can redistribute it and/or modify it under
  * the terms of the GNU General Public License, either version 2
  * of the License, or any later version.
  */
 
-namespace B13\LinkMonitor\Tests\Unit\Middleware;
+namespace B13\LostFound\Tests\Unit\Middleware;
 
-use B13\LinkMonitor\BotDetector\BotDetector;
-use B13\LinkMonitor\Configuration\ExtensionConfiguration;
-use B13\LinkMonitor\DTO\NotFoundEntry;
-use B13\LinkMonitor\Event\NotFoundCapturedEvent;
-use B13\LinkMonitor\Middleware\CaptureNotFoundMiddleware;
-use B13\LinkMonitor\Service\UrlNormalizer;
-use B13\LinkMonitor\Storage\DatabaseStorage;
+use B13\LostFound\BotDetector\BotDetector;
+use B13\LostFound\Configuration\ExtensionConfiguration;
+use B13\LostFound\DTO\NotFoundEntry;
+use B13\LostFound\Event\NotFoundCapturedEvent;
+use B13\LostFound\Middleware\CaptureNotFoundMiddleware;
+use B13\LostFound\Service\UrlNormalizer;
+use B13\LostFound\Storage\DatabaseStorage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -48,7 +48,7 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
         $dispatcher ??= $this->createMock(EventDispatcherInterface::class);
 
         // Real in-memory cache so rate-limiting logic can run without file I/O
-        $cache = new VariableFrontend('link_monitor_rate_limit', new NullBackend('test'));
+        $cache = new VariableFrontend('lost_found_rate_limit', new NullBackend('test'));
         $cacheManager = $this->createMock(CacheManager::class);
         $cacheManager->method('getCache')->willReturn($cache);
 
