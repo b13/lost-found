@@ -185,11 +185,12 @@ GPL-2.0-or-later — see the [LICENSE](LICENSE) file for details.
 - **[Transparent Redirects](https://github.com/b13/transparent_redirects)** — manage
   TYPO3 redirects with full transparency
 
-## Background, authors & maintenance
+## Credits
 
-This extension was created by David Steeb in 2026 for [b13 GmbH, Stuttgart](https://b13.com).
+Lost & Found was created by David Steeb and is maintained by
+[b13 GmbH](https://b13.com/?utm_source=lost_found&utm_medium=readme), Stuttgart, Germany.
 
-[Find more TYPO3 extensions we have developed](https://b13.com/useful-typo3-extensions-from-b13-to-you)
+[Find more TYPO3 extensions we have developed](https://b13.com/useful-typo3-extensions-from-b13-to-you?utm_source=lost_found&utm_medium=readme)
 that help us deliver value in client projects. As part of our work, we focus on
 testing and best practices to ensure long-term performance, reliability, and
 results in all our code.
