@@ -1,9 +1,9 @@
 # Changelog
 
-All notable changes to `b13/link-monitor` are documented in this file.
+All notable changes to `b13/lost-found` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project follows [Semantic Versioning](https://semver.org/).
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
@@ -30,42 +30,66 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - **Traffic-type filter** in the backend module — show humans only, bots
   only, or all traffic.
 - New columns `is_bot` and `user_agent_category` on
-  `tx_link_monitor_entry` (TYPO3 Doctrine schema migrator picks them up
+  `tx_lostfound_entry` (TYPO3 Doctrine schema migrator picks them up
   via `extension:setup` or Install Tool → Analyze database).
 - New module group `link_management` registered in v13 (and merged with
-  the v14 core registration). The Link Monitor module now lives under
+  the v14 core registration). The Lost & Found module now lives under
   Link Management instead of Site.
 - Tests for the new services, plus extended coverage for the existing
   middleware and command (now 70+ tests across unit and functional).
 
 ### Changed
 
-- Default retention period reduced from 90 to 30 days, matching the PRD.
+- **Renamed to Lost & Found.** The package is now `b13/lost-found`, the
+  extension key `lost_found`, the PHP namespace `B13\LostFound`, the table
+  `tx_lostfound_entry`, and the CLI command `lost-found:cleanup`. Anyone who
+  installed a development version of `b13/link-monitor` needs to switch the
+  package, run the database schema update, re-grant module access to editor
+  groups, and re-add the scheduler task and the dashboard widget. Entries in
+  the old table are not migrated.
+- **The raw user agent is no longer stored by default.** The bot/human
+  classification in `is_bot` and `user_agent_category` is all the module
+  needs, so `user_agent` stays empty unless `storeUserAgent` is enabled.
+  Rows recorded before the update keep their value until the retention
+  cleanup removes them.
+- **The referrer is stored without query string and fragment by default.**
+  Only scheme, host, and path are kept, because query strings can carry
+  search terms or session data. Enable `storeFullReferrer` to keep the full
+  value.
+- Default retention period reduced from 90 to 30 days.
 - `BotDetector` patterns are now read from extension configuration; the
   hardcoded list serves as a fallback when no patterns are configured.
 - `DatabaseStorage::deleteOlderThan()` accepts an `includeIgnored` flag
   to optionally skip ignored entries during cleanup.
-- The CLI command `link-monitor:cleanup` defaults its retention from
+- The CLI command `lost-found:cleanup` defaults its retention from
   extension configuration when `--retention-days` is not given.
+
+### Documentation
+
+- **Documentation chapters** for installation, the backend module, the
+  dashboard widget, cleanup, configuration, privacy, and events in
+  `Documentation/`.
+- **README** no longer refers to a commercial edition and describes the new
+  privacy defaults.
 
 ### Soft dependencies
 
 - `typo3/cms-scheduler` (suggested) — required for the cleanup task.
 - `typo3/cms-dashboard` (suggested) — required for the dashboard widget.
 
-## [0.1.0] – 2026-04
+## [0.1.0] — 2026-04-13
 
 Initial alpha release.
 
 - PSR-15 middleware (`CaptureNotFoundMiddleware`) capturing 404 responses.
-- `tx_link_monitor_entry` schema with URL, referrer, user agent,
+- `tx_lostfound_entry` schema with URL, referrer, user agent,
   site identifier, status.
 - Backend module with paginated list view, filters (site, period,
   referrer, URL), sorting, ignore/restore actions, bulk delete, CSV export,
   and grouped-by-referrer drill-down.
 - Bot detection via hardcoded user-agent substring list.
 - 60-second cache-backed rate limit per URL+site combination.
-- CLI command `link-monitor:cleanup` with `--retention-days` and
+- CLI command `lost-found:cleanup` with `--retention-days` and
   `--dry-run` options.
 - PSR-14 event `NotFoundCapturedEvent` dispatched after capture.
 - 46 unit + 14 functional tests.

@@ -2,16 +2,16 @@
 declare(strict_types=1);
 
 /*
- * This file is part of TYPO3 CMS-based extension "link_monitor" by b13.
+ * This file is part of TYPO3 CMS-based extension "lost_found" by b13.
  *
  * It is free software; you can redistribute it and/or modify it under
  * the terms of the GNU General Public License, either version 2
  * of the License, or any later version.
  */
 
-namespace B13\LinkMonitor\Event;
+namespace B13\LostFound\Event;
 
-use B13\LinkMonitor\DTO\NotFoundEntry;
+use B13\LostFound\DTO\NotFoundEntry;
 
 /**
  * Dispatched after a 404 entry has been persisted to the database.

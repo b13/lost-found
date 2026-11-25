@@ -1,7 +1,14 @@
 {
-  "name": "b13/link-monitor",
+  "name": "b13/lost-found",
   "type": "typo3-cms-extension",
-  "description": "404 Tracking Extension for TYPO3",
+  "description": "Track and triage 404 errors in TYPO3: capture, filter, and clean up broken URLs in a backend module.",
+  "homepage": "https://github.com/b13/lost-found",
+  "authors": [
+    {
+      "name": "b13 GmbH",
+      "homepage": "https://b13.com"
+    }
+  ],
   "license": "GPL-2.0-or-later",
   "require": {
     "php": "^8.2",
@@ -19,12 +26,12 @@
   },
   "autoload": {
     "psr-4": {
-      "B13\\LinkMonitor\\": "Classes/"
+      "B13\\LostFound\\": "Classes/"
     }
   },
   "autoload-dev": {
     "psr-4": {
-      "B13\\LinkMonitor\\Tests\\": "Tests/"
+      "B13\\LostFound\\Tests\\": "Tests/"
     }
   },
   "config": {
@@ -37,7 +44,8 @@
   },
   "extra": {
     "typo3/cms": {
-      "extension-key": "link_monitor",
+      "extension-key": "lost_found",
+      "version": "0.1.0",
       "cms-package-dir": "{$vendor-dir}/typo3/cms",
       "web-dir": ".Build/Web",
       "app-dir": ".Build"

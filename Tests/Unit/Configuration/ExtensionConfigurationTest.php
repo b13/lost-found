@@ -2,16 +2,16 @@
 declare(strict_types=1);
 
 /*
- * This file is part of TYPO3 CMS-based extension "link_monitor" by b13.
+ * This file is part of TYPO3 CMS-based extension "lost_found" by b13.
  *
  * It is free software; you can redistribute it and/or modify it under
  * the terms of the GNU General Public License, either version 2
  * of the License, or any later version.
  */
 
-namespace B13\LinkMonitor\Tests\Unit\Configuration;
+namespace B13\LostFound\Tests\Unit\Configuration;
 
-use B13\LinkMonitor\Configuration\ExtensionConfiguration;
+use B13\LostFound\Configuration\ExtensionConfiguration;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationPathDoesNotExistException;
@@ -39,6 +39,8 @@ final class ExtensionConfigurationTest extends TestCase
         self::assertSame('7d', $subject->getDashboardWidgetTimeframe());
         self::assertSame('classify', $subject->getBotHandling());
         self::assertFalse($subject->getCleanupIgnoredEntries());
+        self::assertFalse($subject->getStoreUserAgent());
+        self::assertFalse($subject->getStoreFullReferrer());
     }
 
     #[Test]
@@ -51,6 +53,8 @@ final class ExtensionConfigurationTest extends TestCase
             'dashboardWidgetTimeframe' => '24h',
             'botHandling' => 'exclude',
             'cleanupIgnoredEntries' => '1',
+            'storeUserAgent' => '1',
+            'storeFullReferrer' => '1',
         ]);
 
         self::assertSame(60, $subject->getRetentionDays());
@@ -59,6 +63,8 @@ final class ExtensionConfigurationTest extends TestCase
         self::assertSame('24h', $subject->getDashboardWidgetTimeframe());
         self::assertSame('exclude', $subject->getBotHandling());
         self::assertTrue($subject->getCleanupIgnoredEntries());
+        self::assertTrue($subject->getStoreUserAgent());
+        self::assertTrue($subject->getStoreFullReferrer());
     }
 
     #[Test]

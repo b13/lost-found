@@ -2,17 +2,17 @@
 declare(strict_types=1);
 
 /*
- * This file is part of TYPO3 CMS-based extension "link_monitor" by b13.
+ * This file is part of TYPO3 CMS-based extension "lost_found" by b13.
  *
  * It is free software; you can redistribute it and/or modify it under
  * the terms of the GNU General Public License, either version 2
  * of the License, or any later version.
  */
 
-namespace B13\LinkMonitor\Widget;
+namespace B13\LostFound\Widget;
 
-use B13\LinkMonitor\Configuration\ExtensionConfiguration;
-use B13\LinkMonitor\Repository\NotFoundRepository;
+use B13\LostFound\Configuration\ExtensionConfiguration;
+use B13\LostFound\Repository\NotFoundRepository;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Dashboard\Widgets\RequestAwareWidgetInterface;
@@ -56,7 +56,7 @@ final class Top404UrlsWidget implements WidgetInterface, RequestAwareWidgetInter
 
         $view = $this->backendViewFactory->create(
             $this->request ?? $this->createSyntheticRequest(),
-            ['b13/link-monitor']
+            ['b13/lost-found']
         );
         $view->assignMultiple([
             'entries' => $entries,
@@ -64,7 +64,7 @@ final class Top404UrlsWidget implements WidgetInterface, RequestAwareWidgetInter
             'timeframe' => $timeframe,
             'configuration' => $this->configuration,
             'options' => $this->options,
-            'moduleUrl' => (string)$this->uriBuilder->buildUriFromRoute('link_monitor_log'),
+            'moduleUrl' => (string)$this->uriBuilder->buildUriFromRoute('lost_found_log'),
         ]);
 
         return $view->render('Widget/Top404Urls');

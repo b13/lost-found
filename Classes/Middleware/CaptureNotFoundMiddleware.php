@@ -2,21 +2,21 @@
 declare(strict_types=1);
 
 /*
- * This file is part of TYPO3 CMS-based extension "link_monitor" by b13.
+ * This file is part of TYPO3 CMS-based extension "lost_found" by b13.
  *
  * It is free software; you can redistribute it and/or modify it under
  * the terms of the GNU General Public License, either version 2
  * of the License, or any later version.
  */
 
-namespace B13\LinkMonitor\Middleware;
+namespace B13\LostFound\Middleware;
 
-use B13\LinkMonitor\BotDetector\BotDetector;
-use B13\LinkMonitor\Configuration\ExtensionConfiguration;
-use B13\LinkMonitor\DTO\NotFoundEntry;
-use B13\LinkMonitor\Event\NotFoundCapturedEvent;
-use B13\LinkMonitor\Service\UrlNormalizer;
-use B13\LinkMonitor\Storage\DatabaseStorage;
+use B13\LostFound\BotDetector\BotDetector;
+use B13\LostFound\Configuration\ExtensionConfiguration;
+use B13\LostFound\DTO\NotFoundEntry;
+use B13\LostFound\Event\NotFoundCapturedEvent;
+use B13\LostFound\Service\UrlNormalizer;
+use B13\LostFound\Storage\DatabaseStorage;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -65,7 +65,7 @@ final class CaptureNotFoundMiddleware implements MiddlewareInterface
 
         $cacheKey = 'rl_' . sha1($siteIdentifier . '|' . $url);
         try {
-            $cache = $this->cacheManager->getCache('link_monitor_rate_limit');
+            $cache = $this->cacheManager->getCache('lost_found_rate_limit');
             if ($cache->has($cacheKey)) {
                 return $response;
             }
@@ -76,8 +76,11 @@ final class CaptureNotFoundMiddleware implements MiddlewareInterface
 
         $entry = new NotFoundEntry(
             url: $url,
-            referrer: $request->getHeaderLine('Referer'),
-            userAgent: $userAgent,
+            referrer: $this->config->getStoreFullReferrer()
+                ? $request->getHeaderLine('Referer')
+                : $this->reduceReferrer($request->getHeaderLine('Referer')),
+            // The classification below is all the module needs; the raw header is opt-in.
+            userAgent: $this->config->getStoreUserAgent() ? $userAgent : '',
             siteIdentifier: $siteIdentifier,
             tstamp: time(),
             isBot: $isBot,
@@ -88,5 +91,23 @@ final class CaptureNotFoundMiddleware implements MiddlewareInterface
         $this->eventDispatcher->dispatch(new NotFoundCapturedEvent($entry));
 
         return $response;
+    }
+
+    /**
+     * Keeps scheme, host, port and path of a referrer and drops query string,
+     * fragment and credentials, which may carry search terms or session data.
+     */
+    private function reduceReferrer(string $referrer): string
+    {
+        if ($referrer === '') {
+            return '';
+        }
+        $parts = parse_url($referrer);
+        if ($parts === false || !isset($parts['host'])) {
+            return '';
+        }
+        return ($parts['scheme'] ?? 'https') . '://' . $parts['host']
+            . (isset($parts['port']) ? ':' . $parts['port'] : '')
+            . ($parts['path'] ?? '/');
     }
 }
