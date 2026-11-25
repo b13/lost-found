@@ -180,11 +180,6 @@ minimal; tighten `retentionDays` further if your privacy policy requires it.
 
 GPL-2.0-or-later — see the [LICENSE](LICENSE) file for details.
 
-## Related Extensions
-
-- **[Transparent Redirects](https://github.com/b13/transparent_redirects)** — manage
-  TYPO3 redirects with full transparency
-
 ## Credits
 
 Lost & Found was created by David Steeb and is maintained by
