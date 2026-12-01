@@ -64,6 +64,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The CLI command `lost-found:cleanup` defaults its retention from
   extension configuration when `--retention-days` is not given.
 
+### Fixed
+
+- **The icons no longer change the colors of other backend icons.** The
+  icons carried their colors in `<style>` blocks with generic class names.
+  The backend renders icons inline in several places, such as the module
+  menu, so these rules applied to other inlined icons as well. The colors
+  are now presentation attributes, and the icons look the same as before.
+
 ### Documentation
 
 - **Documentation chapters** for installation, the backend module, the
