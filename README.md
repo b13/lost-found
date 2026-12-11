@@ -103,8 +103,9 @@ vendor/bin/typo3 lost-found:cleanup
 
 ## Configuration
 
-All settings are managed through TYPO3's Extension Configuration (Settings →
-Extension Configuration → lost_found):
+All settings are managed through TYPO3's Extension Configuration: *Admin
+Tools → Settings* in TYPO3 v13 or *System → Settings* in TYPO3 v14, then
+*Extension Configuration → lost_found*.
 
 | Setting | Default | Description |
 |---|---|---|
