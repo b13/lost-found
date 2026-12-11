@@ -25,8 +25,9 @@ Administrators see the **Lost & Found** module under **Link Management**
 right away. For everybody else, add the module to the backend user group:
 *Backend Users → Backend User Groups → Access Lists → Modules → Lost & Found*.
 
-Anyone with access sees the 404 data of all sites and can ignore, restore,
-delete, and export entries.
+Editors see the 404 data of the sites whose root page is inside their web
+mounts and can ignore, restore, delete, and export those entries.
+Administrators see all sites.
 
 ## 4. Schedule the Cleanup
 

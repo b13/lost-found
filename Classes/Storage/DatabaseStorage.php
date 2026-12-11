@@ -83,32 +83,67 @@ class DatabaseStorage
         );
     }
 
-    public function ignoreByUrls(array $urls): void
+    /**
+     * @param list<string> $urls
+     * @param list<string>|null $allowedSiteIdentifiers
+     */
+    private function setStatusByUrls(array $urls, int $status, ?array $allowedSiteIdentifiers): void
     {
-        if ($urls === []) {
+        if ($urls === [] || $allowedSiteIdentifiers === []) {
             return;
         }
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $qb->update(self::TABLE_NAME)
-            ->set('status', 1)
+            ->set('status', $status)
             ->where(
                 $qb->expr()->in('url', $qb->createNamedParameter($urls, ArrayParameterType::STRING))
-            )
-            ->executeStatement();
+            );
+        if ($allowedSiteIdentifiers !== null) {
+            $qb->andWhere(
+                $qb->expr()->in(
+                    'site_identifier',
+                    $qb->createNamedParameter($allowedSiteIdentifiers, ArrayParameterType::STRING)
+                )
+            );
+        }
+        $qb->executeStatement();
     }
 
-    public function restoreByUrls(array $urls): void
+    private function findAggregationRow(NotFoundEntry $entry, int $since): ?int
     {
-        if ($urls === []) {
-            return;
-        }
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        $qb->update(self::TABLE_NAME)
-            ->set('status', 0)
+        $uid = $qb->select('uid')
+            ->from(self::TABLE_NAME)
             ->where(
-                $qb->expr()->in('url', $qb->createNamedParameter($urls, ArrayParameterType::STRING))
+                $qb->expr()->eq('url', $qb->createNamedParameter($entry->url)),
+                $qb->expr()->eq('site_identifier', $qb->createNamedParameter($entry->siteIdentifier)),
+                $qb->expr()->eq('referrer', $qb->createNamedParameter($entry->referrer)),
+                $qb->expr()->eq('is_bot', $qb->createNamedParameter($entry->isBot ? 1 : 0, ParameterType::INTEGER)),
+                $qb->expr()->gt('tstamp', $qb->createNamedParameter($since, ParameterType::INTEGER)),
             )
-            ->executeStatement();
+            ->orderBy('uid', 'DESC')
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchOne();
+        return $uid === false ? null : (int)$uid;
+    }
+
+    /**
+     * @param list<string> $urls
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     */
+    public function ignoreByUrls(array $urls, ?array $allowedSiteIdentifiers = null): void
+    {
+        $this->setStatusByUrls($urls, 1, $allowedSiteIdentifiers);
+    }
+
+    /**
+     * @param list<string> $urls
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     */
+    public function restoreByUrls(array $urls, ?array $allowedSiteIdentifiers = null): void
+    {
+        $this->setStatusByUrls($urls, 0, $allowedSiteIdentifiers);
     }
 
     public function deleteOlderThan(int $timestamp, bool $includeIgnored = true): int
@@ -140,24 +175,5 @@ class DatabaseStorage
         }
 
         return (int)$qb->executeQuery()->fetchOne();
-    }
-
-    private function findAggregationRow(NotFoundEntry $entry, int $since): ?int
-    {
-        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        $uid = $qb->select('uid')
-            ->from(self::TABLE_NAME)
-            ->where(
-                $qb->expr()->eq('url', $qb->createNamedParameter($entry->url)),
-                $qb->expr()->eq('site_identifier', $qb->createNamedParameter($entry->siteIdentifier)),
-                $qb->expr()->eq('referrer', $qb->createNamedParameter($entry->referrer)),
-                $qb->expr()->eq('is_bot', $qb->createNamedParameter($entry->isBot ? 1 : 0, ParameterType::INTEGER)),
-                $qb->expr()->gt('tstamp', $qb->createNamedParameter($since, ParameterType::INTEGER)),
-            )
-            ->orderBy('uid', 'DESC')
-            ->setMaxResults(1)
-            ->executeQuery()
-            ->fetchOne();
-        return $uid === false ? null : (int)$uid;
     }
 }

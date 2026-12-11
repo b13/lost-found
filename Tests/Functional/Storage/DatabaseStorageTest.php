@@ -103,4 +103,25 @@ final class DatabaseStorageTest extends FunctionalTestCase
 
         self::assertCount(2, $this->rows());
     }
+
+    #[Test]
+    public function ignoreAndRestoreAreLimitedToAllowedSites(): void
+    {
+        $this->subject->add($this->entry(['site' => 'main']));
+        $this->subject->add($this->entry(['site' => 'other']));
+
+        $this->subject->ignoreByUrls(['https://example.com/missing'], ['main']);
+        $status = array_column($this->rows(), 'status', 'site_identifier');
+        self::assertSame(1, (int)$status['main']);
+        self::assertSame(0, (int)$status['other']);
+
+        $this->subject->ignoreByUrls(['https://example.com/missing'], []);
+        self::assertSame(0, (int)array_column($this->rows(), 'status', 'site_identifier')['other']);
+
+        $this->subject->ignoreByUrls(['https://example.com/missing'], null);
+        $this->subject->restoreByUrls(['https://example.com/missing'], ['other']);
+        $status = array_column($this->rows(), 'status', 'site_identifier');
+        self::assertSame(1, (int)$status['main']);
+        self::assertSame(0, (int)$status['other']);
+    }
 }

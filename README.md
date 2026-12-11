@@ -140,7 +140,8 @@ human traffic you actually want to triage.
 ## Multi-Site Support
 
 The site identifier from TYPO3's site configuration is stored alongside each
-entry. The backend module allows filtering by site.
+entry. The backend module allows filtering by site, and editors only see the
+sites whose root page is inside their web mounts.
 
 ## Events
 

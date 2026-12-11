@@ -12,8 +12,10 @@ declare(strict_types=1);
 
 namespace B13\LostFound\Controller;
 
+use B13\LostFound\Export\CsvExport;
 use B13\LostFound\Repository\Demand;
 use B13\LostFound\Repository\NotFoundRepository;
+use B13\LostFound\Security\SiteAccess;
 use B13\LostFound\Storage\DatabaseStorage;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -22,6 +24,7 @@ use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ButtonBar;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Imaging\IconFactory;
@@ -31,16 +34,28 @@ use TYPO3\CMS\Core\Localization\LanguageService;
 #[AsController]
 final class NotFoundLogController
 {
+    private const MODULE_IDENTIFIER = 'lost_found_log';
+
     public function __construct(
         private readonly NotFoundRepository $repository,
         private readonly DatabaseStorage $storage,
         private readonly ModuleTemplateFactory $moduleTemplateFactory,
         private readonly IconFactory $iconFactory,
         private readonly UriBuilder $uriBuilder,
+        private readonly SiteAccess $siteAccess,
+        private readonly CsvExport $csvExport,
     ) {}
 
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
     {
+        // The backend routing already enforces module access for this route,
+        // including POST requests and the CSV export. Checked here again so the
+        // write actions never depend on how the controller is reached.
+        $backendUser = $this->getBackendUser();
+        if ($backendUser === null || !$backendUser->check('modules', self::MODULE_IDENTIFIER)) {
+            return new Response('php://temp', 403);
+        }
+
         if ($request->getMethod() === 'POST') {
             return $this->handlePostAction($request);
         }
@@ -50,14 +65,14 @@ final class NotFoundLogController
             return $this->handleExportCsv($request);
         }
 
-        $demand = Demand::fromRequest($request);
-        $moduleUrl = (string)$this->uriBuilder->buildUriFromRoute('lost_found_log');
+        $demand = $this->createDemand($request);
+        $moduleUrl = (string)$this->uriBuilder->buildUriFromRoute(self::MODULE_IDENTIFIER);
         $requestUri = $request->getAttribute('normalizedParams')->getRequestUri();
 
         $entries = $this->repository->findByDemandGrouped($demand);
         $totalUrls = $this->repository->countUrlsByDemand($demand);
         $totalHits = $this->repository->countByDemand($demand);
-        $sites = $this->repository->findDistinctSiteIdentifiers();
+        $sites = $this->repository->findDistinctSiteIdentifiers($demand->allowedSiteIdentifiers);
 
         // Enrich rows with referrer drill-down URL when not grouping by referrer
         if (!$demand->groupByReferrer) {
@@ -105,7 +120,8 @@ final class NotFoundLogController
 
     private function handlePostAction(ServerRequestInterface $request): ResponseInterface
     {
-        $body = $request->getParsedBody() ?? [];
+        $body = $request->getParsedBody();
+        $body = is_array($body) ? $body : [];
         $action = (string)($body['action'] ?? '');
 
         // Filter form uses PRG: build redirect URL via UriBuilder (preserves route + token)
@@ -125,65 +141,38 @@ final class NotFoundLogController
                 'showIgnored' => (string)($body['showIgnored'] ?? ''),
                 'urlFilter' => (string)($body['urlFilter'] ?? ''),
             ]);
-            $redirectUrl = $this->uriBuilder->buildUriFromRoute('lost_found_log', $filterParams);
+            $redirectUrl = $this->uriBuilder->buildUriFromRoute(self::MODULE_IDENTIFIER, $filterParams);
             return new RedirectResponse((string)$redirectUrl);
         }
 
-        $returnUrl = (string)($body['returnUrl'] ?? '');
+        $returnUrl = $this->sanitizeReturnUrl((string)($body['returnUrl'] ?? ''));
+        $allowedSites = $this->siteAccess->getAllowedSiteIdentifiers($this->getBackendUser());
+        $urls = array_values(array_filter(
+            array_map('strval', (array)($body['selectedUrls'] ?? [])),
+            static fn(string $url): bool => $url !== ''
+        ));
 
         if ($action === 'ignoreSelectedUrls') {
-            $urls = array_filter((array)($body['selectedUrls'] ?? []));
-            if ($urls !== []) {
-                $this->storage->ignoreByUrls($urls);
-            }
+            $this->storage->ignoreByUrls($urls, $allowedSites);
         } elseif ($action === 'restoreSelectedUrls') {
-            $urls = array_filter((array)($body['selectedUrls'] ?? []));
-            if ($urls !== []) {
-                $this->storage->restoreByUrls($urls);
-            }
+            $this->storage->restoreByUrls($urls, $allowedSites);
         } elseif ($action === 'deleteSelectedUrls') {
-            $urls = array_filter((array)($body['selectedUrls'] ?? []));
-            if ($urls !== []) {
-                $this->repository->deleteByUrls($urls);
-            }
+            $this->repository->deleteByUrls($urls, $allowedSites);
         } elseif ($action === 'deleteAll') {
             $siteIdentifier = (string)($body['siteIdentifier'] ?? '');
-            $this->repository->deleteAll($siteIdentifier !== '' ? $siteIdentifier : null);
+            $this->repository->deleteAll($siteIdentifier !== '' ? $siteIdentifier : null, $allowedSites);
         }
 
-        return new RedirectResponse($returnUrl ?: (string)$this->uriBuilder->buildUriFromRoute('lost_found_log'));
+        return new RedirectResponse($returnUrl ?: (string)$this->uriBuilder->buildUriFromRoute(self::MODULE_IDENTIFIER));
     }
 
     private function handleExportCsv(ServerRequestInterface $request): ResponseInterface
     {
-        $demand = Demand::fromRequest($request);
-        $entries = $this->repository->findAllByDemandGrouped($demand);
-
-        $bom = "\xEF\xBB\xBF"; // UTF-8 BOM for Excel compatibility
-        $output = $bom;
-
-        if ($demand->groupByReferrer) {
-            $output .= implode(';', ['URL', 'Site', 'Referrer', 'Hits', 'First seen', 'Last seen']) . "\r\n";
-        } else {
-            $output .= implode(';', ['URL', 'Site', 'Hits', 'Distinct referrers', 'First seen', 'Last seen']) . "\r\n";
-        }
-
-        foreach ($entries as $entry) {
-            $row = [
-                '"' . str_replace('"', '""', $entry['url']) . '"',
-                '"' . str_replace('"', '""', $entry['site_identifier']) . '"',
-            ];
-            if ($demand->groupByReferrer) {
-                $row[] = '"' . str_replace('"', '""', $entry['referrer']) . '"';
-            }
-            $row[] = (string)$entry['hit_count'];
-            if (!$demand->groupByReferrer) {
-                $row[] = (string)$entry['referrer_count'];
-            }
-            $row[] = date('d.m.Y H:i', (int)$entry['first_seen']);
-            $row[] = date('d.m.Y H:i', (int)$entry['last_seen']);
-            $output .= implode(';', $row) . "\r\n";
-        }
+        $demand = $this->createDemand($request);
+        $output = $this->csvExport->render(
+            $this->repository->findAllByDemandGrouped($demand),
+            $demand->groupByReferrer
+        );
 
         $filename = 'lost-found-' . date('Y-m-d') . '.csv';
         $response = new Response();
@@ -196,6 +185,8 @@ final class NotFoundLogController
 
     /**
      * Builds period preset links: All / 24h / 7d / 30d.
+     *
+     * @return list<array{value: string, labelKey: string, isActive: bool, url: string}>
      */
     private function buildPeriodPresets(Demand $demand, string $moduleUrl): array
     {
@@ -220,6 +211,9 @@ final class NotFoundLogController
         return $presets;
     }
 
+    /**
+     * @return array<string, int|bool|string>
+     */
     private function buildPagination(Demand $demand, int $totalUrls, string $moduleUrl): array
     {
         $numberOfPages = max(1, (int)ceil($totalUrls / $demand->perPage));
@@ -246,6 +240,9 @@ final class NotFoundLogController
         ];
     }
 
+    /**
+     * @return array<string, array{url: string, isActive: bool, isActiveAsc: bool, isActiveDesc: bool}>
+     */
     private function buildSortHeaders(Demand $demand, string $moduleUrl): array
     {
         $fields = ['site_identifier', 'url', 'hit_count', 'first_seen', 'last_seen'];
@@ -325,9 +322,41 @@ final class NotFoundLogController
         $buttonBar->addButton($reloadButton, ButtonBar::BUTTON_POSITION_RIGHT);
 
         $shortcutButton = $buttonBar->makeShortcutButton()
-            ->setRouteIdentifier('lost_found_log')
+            ->setRouteIdentifier(self::MODULE_IDENTIFIER)
             ->setDisplayName($languageService->sL('LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:module.title'));
         $buttonBar->addButton($shortcutButton, ButtonBar::BUTTON_POSITION_RIGHT);
+    }
+
+    /**
+     * Only redirects back into this module: a relative URL with the module's
+     * path. Anything else falls back to the module's default URL.
+     */
+    private function sanitizeReturnUrl(string $returnUrl): string
+    {
+        if ($returnUrl === '') {
+            return '';
+        }
+        $parts = parse_url($returnUrl);
+        $modulePath = parse_url((string)$this->uriBuilder->buildUriFromRoute(self::MODULE_IDENTIFIER), PHP_URL_PATH);
+        if ($parts === false || isset($parts['scheme']) || isset($parts['host'])
+            || ($parts['path'] ?? '') !== $modulePath
+        ) {
+            return '';
+        }
+        return $returnUrl;
+    }
+
+    private function createDemand(ServerRequestInterface $request): Demand
+    {
+        return Demand::fromRequest($request)->withAllowedSiteIdentifiers(
+            $this->siteAccess->getAllowedSiteIdentifiers($this->getBackendUser())
+        );
+    }
+
+    private function getBackendUser(): ?BackendUserAuthentication
+    {
+        $backendUser = $GLOBALS['BE_USER'] ?? null;
+        return $backendUser instanceof BackendUserAuthentication ? $backendUser : null;
     }
 
     private function getLanguageService(): LanguageService

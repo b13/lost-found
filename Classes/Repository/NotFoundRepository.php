@@ -30,6 +30,8 @@ class NotFoundRepository
      *
      * Without groupByReferrer: GROUP BY url + site — adds referrer_count and last_referrer columns.
      * With groupByReferrer:    GROUP BY url + site + referrer.
+     *
+     * @return list<array<string, mixed>>
      */
     public function findByDemandGrouped(Demand $demand): array
     {
@@ -44,9 +46,10 @@ class NotFoundRepository
      * Top-N grouped 404 URLs for the dashboard widget.
      * Returns rows with: url, site_identifier, hit_count, last_seen.
      *
-     * @return array<int, array{url: string, site_identifier: string, hit_count: int, last_seen: int}>
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     * @return list<array{url: string, site_identifier: string, hit_count: int, last_seen: int}>
      */
-    public function findTopUrls(int $limit, int $thresholdHits, int $sinceTimestamp): array
+    public function findTopUrls(int $limit, int $thresholdHits, int $sinceTimestamp, ?array $allowedSiteIdentifiers = null): array
     {
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $qb->selectLiteral(
@@ -66,6 +69,7 @@ class NotFoundRepository
             ->orderBy('hit_count', 'DESC')
             ->addOrderBy('last_seen', 'DESC')
             ->setMaxResults(max(1, $limit));
+        $this->applySiteScope($qb, $allowedSiteIdentifiers);
 
         if ($sinceTimestamp > 0) {
             $qb->andWhere(
@@ -87,6 +91,8 @@ class NotFoundRepository
 
     /**
      * Same as findByDemandGrouped but without pagination — for CSV export.
+     *
+     * @return list<array<string, mixed>>
      */
     public function findAllByDemandGrouped(Demand $demand): array
     {
@@ -123,22 +129,28 @@ class NotFoundRepository
         return (int)$qb->executeQuery()->fetchOne();
     }
 
-    public function findDistinctSiteIdentifiers(): array
+    /**
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     * @return list<string>
+     */
+    public function findDistinctSiteIdentifiers(?array $allowedSiteIdentifiers = null): array
     {
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        return $qb
-            ->selectLiteral('DISTINCT site_identifier')
+        $qb->selectLiteral('DISTINCT site_identifier')
             ->from(self::TABLE_NAME)
-            ->orderBy('site_identifier', 'ASC')
-            ->executeQuery()
-            ->fetchFirstColumn();
+            ->orderBy('site_identifier', 'ASC');
+        $this->applySiteScope($qb, $allowedSiteIdentifiers);
+        return array_map('strval', $qb->executeQuery()->fetchFirstColumn());
     }
 
     /**
      * Deletes all entries whose URL exactly matches one of the given values.
      * Used when deleting grouped rows (removes all individual hits for that URL).
+     *
+     * @param list<string> $urls
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
      */
-    public function deleteByUrls(array $urls): void
+    public function deleteByUrls(array $urls, ?array $allowedSiteIdentifiers = null): void
     {
         if ($urls === []) {
             return;
@@ -147,22 +159,54 @@ class NotFoundRepository
         $qb->delete(self::TABLE_NAME)
             ->where(
                 $qb->expr()->in('url', $qb->createNamedParameter($urls, ArrayParameterType::STRING))
-            )
-            ->executeStatement();
+            );
+        $this->applySiteScope($qb, $allowedSiteIdentifiers);
+        $qb->executeStatement();
     }
 
-    public function deleteAll(?string $siteIdentifier = null): void
+    /**
+     * Deletes all entries, or all entries of one site.
+     *
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     */
+    public function deleteAll(?string $siteIdentifier = null, ?array $allowedSiteIdentifiers = null): void
     {
-        $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
-        if ($siteIdentifier !== null && $siteIdentifier !== '') {
-            $connection->delete(
-                self::TABLE_NAME,
-                ['site_identifier' => $siteIdentifier],
-                ['site_identifier' => ParameterType::STRING]
-            );
-        } else {
-            $connection->truncate(self::TABLE_NAME);
+        if (($siteIdentifier === null || $siteIdentifier === '') && $allowedSiteIdentifiers === null) {
+            $this->connectionPool->getConnectionForTable(self::TABLE_NAME)->truncate(self::TABLE_NAME);
+            return;
         }
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $qb->delete(self::TABLE_NAME);
+        if ($siteIdentifier !== null && $siteIdentifier !== '') {
+            $qb->andWhere(
+                $qb->expr()->eq('site_identifier', $qb->createNamedParameter($siteIdentifier))
+            );
+        }
+        $this->applySiteScope($qb, $allowedSiteIdentifiers);
+        $qb->executeStatement();
+    }
+
+    /**
+     * Restricts a query to the given site identifiers. null means no
+     * restriction, an empty list matches nothing.
+     *
+     * @param list<string>|null $allowedSiteIdentifiers
+     */
+    private function applySiteScope(QueryBuilder $qb, ?array $allowedSiteIdentifiers): void
+    {
+        if ($allowedSiteIdentifiers === null) {
+            return;
+        }
+        if ($allowedSiteIdentifiers === []) {
+            $qb->andWhere('1 = 0');
+            return;
+        }
+        $qb->andWhere(
+            $qb->expr()->in(
+                'site_identifier',
+                $qb->createNamedParameter($allowedSiteIdentifiers, ArrayParameterType::STRING)
+            )
+        );
     }
 
     private function buildGroupedQuery(Demand $demand): QueryBuilder
@@ -208,6 +252,8 @@ class NotFoundRepository
 
     private function applyFilters(QueryBuilder $qb, Demand $demand): void
     {
+        $this->applySiteScope($qb, $demand->allowedSiteIdentifiers);
+
         // Status filter: default shows active (0), showIgnored shows ignored (1)
         $qb->andWhere(
             $qb->expr()->eq('status', $qb->createNamedParameter($demand->showIgnored ? 1 : 0, ParameterType::INTEGER))

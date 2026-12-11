@@ -51,7 +51,38 @@ final class Demand
         public readonly string $orderDirection = self::DEFAULT_ORDER_DIRECTION,
         public readonly int $page = 1,
         public readonly int $perPage = self::DEFAULT_LIMIT,
+        /**
+         * Site identifiers the current backend user may see; null means no
+         * restriction (administrators). Not part of the request state.
+         *
+         * @var list<string>|null
+         */
+        public readonly ?array $allowedSiteIdentifiers = null,
     ) {}
+
+    /**
+     * @param list<string>|null $allowedSiteIdentifiers
+     */
+    public function withAllowedSiteIdentifiers(?array $allowedSiteIdentifiers): self
+    {
+        return new self(
+            siteIdentifier: $this->siteIdentifier,
+            dateFrom: $this->dateFrom,
+            dateTo: $this->dateTo,
+            period: $this->period,
+            referrer: $this->referrer,
+            urlFilter: $this->urlFilter,
+            groupByReferrer: $this->groupByReferrer,
+            showIgnored: $this->showIgnored,
+            minHitCount: $this->minHitCount,
+            trafficType: $this->trafficType,
+            orderField: $this->orderField,
+            orderDirection: $this->orderDirection,
+            page: $this->page,
+            perPage: $this->perPage,
+            allowedSiteIdentifiers: $allowedSiteIdentifiers,
+        );
+    }
 
     public static function fromRequest(ServerRequestInterface $request): self
     {
@@ -149,6 +180,8 @@ final class Demand
     /**
      * Returns all state params for building pagination/sort URLs (excludes 'page').
      * Only includes non-default values to keep URLs clean.
+     *
+     * @return array<string, string|int>
      */
     public function getStateParams(): array
     {

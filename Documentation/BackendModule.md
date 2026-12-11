@@ -55,5 +55,9 @@ enabled, so they serve as a record of what was triaged.
 ## Access
 
 The module is registered with `access: user`: administrators always see it,
-everybody else needs it granted in their backend user group. There is no
-restriction per site or page tree—whoever has the module sees all sites.
+everybody else needs it granted in their backend user group.
+
+Editors see, change, delete, and export only the entries of sites whose root
+page lies inside one of their web mounts (DB mounts). Entries that were
+recorded without a site are visible to administrators only. The same applies
+to the dashboard widget.
