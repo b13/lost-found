@@ -104,6 +104,8 @@ First stable release.
   prefixed with an apostrophe.
 - **The module only redirects back into itself** after an action; other
   return URLs are ignored.
+- **The dashboard widget renders.** Its template was outside the folders the
+  backend view looks in, so the dashboard showed an error message instead.
 - **The icons no longer change the colors of other backend icons.** The
   icons carried their colors in `<style>` blocks with generic class names.
   The backend renders icons inline in several places, such as the module
