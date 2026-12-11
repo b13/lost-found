@@ -133,6 +133,8 @@ final class ExtensionConfiguration
 
     /**
      * Splits a delimited list, trims whitespace, and filters empty entries.
+     *
+     * @param non-empty-string $delimiter
      * @return list<string>
      */
     private function splitList(string $raw, string $delimiter): array
