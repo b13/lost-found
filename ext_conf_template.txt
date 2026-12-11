@@ -1,7 +1,7 @@
 # cat=basic//10; type=int+; label=Retention days: Number of days to keep 404 entries before scheduled cleanup deletes them.
 retentionDays = 30
 
-# cat=basic//20; type=int+; label=Aggregation window (seconds): Hits on the same URL with the same referrer and traffic type within this window are counted in one database row instead of one row each. Every hit is counted; the window only limits the number of rows during 404 spikes.
+# cat=basic//20; type=int+; label=Aggregation window (seconds): Hits on the same URL with the same referrer and traffic type within this window are counted in one database row instead of one row each. Every hit is counted. The window only limits the number of rows during 404 spikes.
 rateLimitSeconds = 60
 
 # cat=basic//30; type=string; label=Strip query parameters: Comma-separated list of query parameter names to strip during URL normalization. UTM parameters are stripped by default so /page?utm_source=x and /page?utm_source=y count as the same broken URL.
@@ -30,10 +30,10 @@ facebookexternalhit
 twitterbot
 linkedinbot
 
-# cat=privacy//10; type=boolean; label=Store raw user agent: Persist the full User-Agent header of each 404 hit. Off by default; only the bot/human classification is stored. Enable temporarily for debugging and keep the retention period short.
+# cat=privacy//10; type=boolean; label=Store raw user agent: Persist the full User-Agent header of each 404 hit. Off by default. Only the bot/human classification is stored. Enable temporarily for debugging and keep the retention period short.
 storeUserAgent = 0
 
-# cat=privacy//20; type=boolean; label=Store full referrer: Persist the referrer including query string and fragment. Off by default; only scheme, host and path are stored, because query strings can contain search terms or session data.
+# cat=privacy//20; type=boolean; label=Store full referrer: Persist the referrer including query string and fragment. Off by default. Only scheme, host and path are stored, because query strings can contain search terms or session data.
 storeFullReferrer = 0
 
 # cat=dashboard//10; type=int+; label=Dashboard widget threshold: Minimum hit count for a URL to appear in the "Top 404 URLs" dashboard widget.

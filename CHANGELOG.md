@@ -106,6 +106,9 @@ First stable release.
   return URLs are ignored.
 - **The dashboard widget renders.** Its template was outside the folders the
   backend view looks in, so the dashboard showed an error message instead.
+- **The extension configuration shows complete descriptions.** TYPO3 cuts a
+  setting's description at the first semicolon, which shortened the texts of
+  the aggregation window and both privacy settings.
 - **The icons no longer change the colors of other backend icons.** The
   icons carried their colors in `<style>` blocks with generic class names.
   The backend renders icons inline in several places, such as the module
