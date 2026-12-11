@@ -109,6 +109,8 @@ First stable release.
 - **The extension configuration shows complete descriptions.** TYPO3 cuts a
   setting's description at the first semicolon, which shortened the texts of
   the aggregation window and both privacy settings.
+- **The module shows one reload button in TYPO3 v14.** The core adds its own
+  reload button there, so the module now adds one only in TYPO3 v13.
 - **The icons no longer change the colors of other backend icons.** The
   icons carried their colors in `<style>` blocks with generic class names.
   The backend renders icons inline in several places, such as the module
