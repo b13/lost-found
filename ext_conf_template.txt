@@ -10,25 +10,8 @@ stripQueryParameters = utm_source,utm_medium,utm_campaign,utm_term,utm_content,g
 # cat=basic//40; type=options[Classify (record bot traffic separately)=classify, Exclude (do not record bot traffic at all)=exclude]; label=Bot handling: How to handle requests from known bots.
 botHandling = classify
 
-# cat=basic//50; type=text; label=Bot user-agent patterns: Newline-separated list of substrings (case-insensitive) used to classify a request as bot traffic. Empty entries are ignored.
-botPatterns = bot
-crawl
-spider
-slurp
-mediapartners
-fetcher
-lighthouse
-pingdom
-monitor
-checker
-wget
-curl
-scrapy
-python-requests
-go-http-client
-facebookexternalhit
-twitterbot
-linkedinbot
+# cat=basic//50; type=text; label=Bot user-agent patterns: Leave empty to use the built-in list of common crawlers, monitoring services and HTTP libraries. Your own patterns, one per line, replace the built-in list. A request counts as bot traffic if its user agent contains one of the patterns (case-insensitive).
+botPatterns =
 
 # cat=privacy//10; type=boolean; label=Store raw user agent: Persist the full User-Agent header of each 404 hit. Off by default. Only the bot/human classification is stored. Enable temporarily for debugging and keep the retention period short.
 storeUserAgent = 0

@@ -11,7 +11,7 @@ All settings live in the extension configuration:
 | `rateLimitSeconds` | `60` | Aggregation window: hits on the same URL within it share one database row |
 | `stripQueryParameters` | `utm_source,utm_medium,utm_campaign,utm_term,utm_content,gclid,fbclid` | Query parameters removed before storage |
 | `botHandling` | `classify` | `classify` stores bot hits with a flag, `exclude` drops them |
-| `botPatterns` | built-in list | Newline-separated user-agent substrings that mark a request as bot traffic |
+| `botPatterns` | empty (built-in list) | User-agent substrings that mark a request as bot traffic, one per line. Empty uses the built-in list, your own patterns replace it |
 
 ## Privacy
 
@@ -48,9 +48,14 @@ together:
 
 A request counts as bot traffic when its user agent contains one of the
 `botPatterns` (case-insensitive), or when it sends no user agent at all. The
-built-in list covers common search engine crawlers, monitoring services, and
-HTTP libraries. Bot traffic changes faster than releases do; extend the list
-when you see crawlers among the human hits.
+built-in list, used while `botPatterns` is empty, covers common search engine
+crawlers, monitoring services, and HTTP libraries: `bot`, `crawl`, `spider`,
+`slurp`, `mediapartners`, `fetcher`, `lighthouse`, `pingdom`, `monitor`,
+`checker`, `wget`, `curl`, `scrapy`, `python-requests`, `go-http-client`,
+`facebookexternalhit`, `twitterbot`, `linkedinbot`.
+
+Your own patterns replace the built-in list rather than extend it. To add a
+crawler, copy the list above into the field and append your pattern.
 
 ## Aggregation Window
 
