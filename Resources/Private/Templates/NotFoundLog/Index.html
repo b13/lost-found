@@ -44,7 +44,7 @@
             <select id="filter-site" name="siteIdentifier" class="form-select" onchange="this.form.submit()">
                 <option value=""><f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.allSites"/></option>
                 <f:for each="{sites}" as="site">
-                    <option value="{site}" <f:if condition="{demand.siteIdentifier} == '{site}'">selected="selected"</f:if>>{site}</option>
+                    <option value="{site}" <f:if condition="{demand.siteIdentifier} == {site}">selected="selected"</f:if>>{site}</option>
                 </f:for>
             </select>
         </div>
