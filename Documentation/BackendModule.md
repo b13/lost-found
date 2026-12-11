@@ -4,6 +4,8 @@ The module lives under **Link Management → Lost & Found**. In v14 it sits
 next to the core Redirects module; in v13 the extension registers the
 *Link Management* group itself.
 
+![The Lost & Found module under Link Management: period buttons (All, 24 hours, 7 days, 30 days), filters for site, referrer, date range, minimum hits, traffic type and entries per page, and the list of broken URLs of both sites, sorted by hits, with the number of distinct referrers and when each URL was first and last seen.](Images/module-list.png)
+
 ## The List
 
 Each row is one URL on one site, with:
@@ -23,7 +25,6 @@ Rows are grouped by URL. Query strings are normalized before storage, so
 |---|---|
 | Site | Limit to one site of the installation |
 | Period | Last 24 hours, 7 days, 30 days, or a custom range |
-| URL | Substring match on the URL |
 | Referrer | Substring match on the referrer |
 | Minimum hits | Hide URLs below N hits—useful to cut through one-off typos |
 | Traffic | Humans only, bots only, or all |
@@ -31,11 +32,17 @@ Rows are grouped by URL. Query strings are normalized before storage, so
 
 Sort by hits, last seen, first seen, URL, or site.
 
+![The module filtered to the site "main", the last 7 days and human traffic only: bot requests such as wp-login.php and the URLs of the shop site are left out.](Images/module-filter.png)
+
 ## Referrer Breakdown
 
 *Break down by referrer* splits each URL into one row per referrer. This is
 the view to use when you want to fix the source: an outdated link on your own
 site, a partner page, or a newsletter.
+
+The link in the *Referrer* column opens the breakdown for that one URL.
+
+![The referrer breakdown of one broken blog URL: a notice names the URL, and the table lists each referrer, among them a search engine, an old newsletter and a partner site, with its own hit count.](Images/module-referrers.png)
 
 Referrers are stored as scheme, host, and path only. See
 [Privacy](Privacy.md).
