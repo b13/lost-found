@@ -11,13 +11,6 @@ declare(strict_types=1);
 
 defined('TYPO3') or die();
 
-// Rate-limiting cache: prevents more than one INSERT per unique URL per configured TTL.
-// Uses SimpleFileBackend so the limit persists across requests without a DB query.
-$GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['lost_found_rate_limit'] ??= [
-    'frontend' => \TYPO3\CMS\Core\Cache\Frontend\VariableFrontend::class,
-    'backend' => \TYPO3\CMS\Core\Cache\Backend\SimpleFileBackend::class,
-];
-
 // Scheduler task: deletes 404 entries older than the configured retention period.
 // Compatible with TYPO3 v13 (legacy AbstractTask) and v14 (legacy API still supported).
 $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['scheduler']['tasks'][\B13\LostFound\Task\CleanUpNotFoundEntriesTask::class] = [

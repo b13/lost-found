@@ -52,7 +52,7 @@ class NotFoundRepository
         $qb->selectLiteral(
             'url',
             'site_identifier',
-            'COUNT(*) AS hit_count',
+            'SUM(hits) AS hit_count',
             'MAX(tstamp) AS last_seen'
         )
             ->from(self::TABLE_NAME)
@@ -118,7 +118,7 @@ class NotFoundRepository
     public function countByDemand(Demand $demand): int
     {
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        $qb->count('uid')->from(self::TABLE_NAME);
+        $qb->selectLiteral('SUM(hits)')->from(self::TABLE_NAME);
         $this->applyFilters($qb, $demand);
         return (int)$qb->executeQuery()->fetchOne();
     }
@@ -174,7 +174,7 @@ class NotFoundRepository
                 'url',
                 'site_identifier',
                 'referrer',
-                'COUNT(*) AS hit_count',
+                'SUM(hits) AS hit_count',
                 'MAX(tstamp) AS last_seen',
                 'MIN(tstamp) AS first_seen'
             )
@@ -184,7 +184,7 @@ class NotFoundRepository
             $qb->selectLiteral(
                 'url',
                 'site_identifier',
-                'COUNT(*) AS hit_count',
+                'SUM(hits) AS hit_count',
                 'MAX(tstamp) AS last_seen',
                 'MIN(tstamp) AS first_seen',
                 'COUNT(DISTINCT referrer) AS referrer_count',

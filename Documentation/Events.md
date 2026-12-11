@@ -2,9 +2,11 @@
 
 ## NotFoundCapturedEvent
 
-`B13\LostFound\Event\NotFoundCapturedEvent` is dispatched after a 404 was
-stored. Hits dropped by the rate limit or by `botHandling = exclude` do not
-dispatch it.
+`B13\LostFound\Event\NotFoundCapturedEvent` is dispatched when a 404 creates a
+new row. Hits that are added to an existing row within the
+[aggregation window](Configuration.md#aggregation-window), and hits dropped by
+`botHandling = exclude`, do not dispatch it. So a listener hears about a
+broken URL at most once per window, even during a spike.
 
 The event carries the stored entry as `$event->entry` with the properties
 `url`, `referrer`, `userAgent`, `siteIdentifier`, `tstamp`, `isBot`, and

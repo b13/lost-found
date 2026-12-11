@@ -18,22 +18,31 @@ use B13\LostFound\DTO\NotFoundEntry;
 use B13\LostFound\Event\NotFoundCapturedEvent;
 use B13\LostFound\Service\UrlNormalizer;
 use B13\LostFound\Storage\DatabaseStorage;
+use Doctrine\DBAL\Exception as DbalException;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use TYPO3\CMS\Core\Cache\CacheManager;
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Site\Entity\SiteInterface;
 
-final class CaptureNotFoundMiddleware implements MiddlewareInterface
+final class CaptureNotFoundMiddleware implements MiddlewareInterface, LoggerAwareInterface
 {
+    use LoggerAwareTrait;
+
+    /** Column lengths of tx_lostfound_entry */
+    private const MAX_URL_LENGTH = 2048;
+    private const MAX_USER_AGENT_LENGTH = 512;
+
     public function __construct(
         private readonly DatabaseStorage $storage,
         private readonly BotDetector $botDetector,
         private readonly UrlNormalizer $urlNormalizer,
         private readonly EventDispatcherInterface $eventDispatcher,
-        private readonly CacheManager $cacheManager,
+        private readonly Context $context,
         private readonly ExtensionConfiguration $config,
     ) {}
 
@@ -45,8 +54,9 @@ final class CaptureNotFoundMiddleware implements MiddlewareInterface
             return $response;
         }
 
-        // Skip backend users — broken links visible only to admins are not editor-facing 404s
-        if (isset($request->getCookieParams()['be_typo_user'])) {
+        // Requests of logged-in backend users are not recorded: editors who
+        // preview hidden pages or follow links in the backend are not visitors.
+        if ($this->context->getPropertyFromAspect('backend.user', 'isLoggedIn', false)) {
             return $response;
         }
 
@@ -62,34 +72,34 @@ final class CaptureNotFoundMiddleware implements MiddlewareInterface
         $site = $request->getAttribute('site');
         $siteIdentifier = $site instanceof SiteInterface ? $site->getIdentifier() : '';
 
-        $url = $this->urlNormalizer->normalize($request->getUri());
-
-        $cacheKey = 'rl_' . sha1($siteIdentifier . '|' . $url);
-        try {
-            $cache = $this->cacheManager->getCache('lost_found_rate_limit');
-            if ($cache->has($cacheKey)) {
-                return $response;
-            }
-            $cache->set($cacheKey, 1, [], $this->config->getRateLimitSeconds());
-        } catch (\TYPO3\CMS\Core\Cache\Exception\NoSuchCacheException) {
-            // Cache not yet configured (e.g. during install); proceed without rate limiting
-        }
+        $url = mb_substr($this->urlNormalizer->normalize($request->getUri()), 0, self::MAX_URL_LENGTH);
+        $referrer = $this->config->getStoreFullReferrer()
+            ? $request->getHeaderLine('Referer')
+            : $this->reduceReferrer($request->getHeaderLine('Referer'));
 
         $entry = new NotFoundEntry(
             url: $url,
-            referrer: $this->config->getStoreFullReferrer()
-                ? $request->getHeaderLine('Referer')
-                : $this->reduceReferrer($request->getHeaderLine('Referer')),
+            referrer: mb_substr($referrer, 0, self::MAX_URL_LENGTH),
             // The classification below is all the module needs; the raw header is opt-in.
-            userAgent: $this->config->getStoreUserAgent() ? $userAgent : '',
+            userAgent: $this->config->getStoreUserAgent() ? mb_substr($userAgent, 0, self::MAX_USER_AGENT_LENGTH) : '',
             siteIdentifier: $siteIdentifier,
             tstamp: time(),
             isBot: $isBot,
             userAgentCategory: $isBot ? NotFoundEntry::CATEGORY_BOT : NotFoundEntry::CATEGORY_HUMAN,
         );
 
-        $this->storage->add($entry);
-        $this->eventDispatcher->dispatch(new NotFoundCapturedEvent($entry));
+        // Every hit is counted. Within the aggregation window, repeated hits are
+        // added to the existing row, and only a new row dispatches the event.
+        // A failure to record must never turn the 404 page into an error page.
+        try {
+            $isNewRow = $this->storage->record($entry, $this->config->getRateLimitSeconds());
+        } catch (DbalException $e) {
+            $this->logger?->error('Could not record 404 hit: {message}', ['message' => $e->getMessage()]);
+            return $response;
+        }
+        if ($isNewRow) {
+            $this->eventDispatcher->dispatch(new NotFoundCapturedEvent($entry));
+        }
 
         return $response;
     }

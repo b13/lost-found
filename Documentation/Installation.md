@@ -48,8 +48,7 @@ See [Cleanup](Cleanup.md) for the options.
 2. Open a URL on your site that does not exist, e.g. `/lost-found-test`.
 3. Log in again and open **Link Management → Lost & Found**.
 
-The URL appears with one hit. Requesting it again within 60 seconds does not
-increase the count—that is the rate limit at work, not an error.
+The URL appears with one hit. Request it again and the count goes up.
 
 ## Optional System Extensions
 

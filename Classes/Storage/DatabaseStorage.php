@@ -25,6 +25,34 @@ class DatabaseStorage
         protected readonly ConnectionPool $connectionPool,
     ) {}
 
+    /**
+     * Records one 404 hit.
+     *
+     * Hits for the same URL, site, referrer and traffic type within
+     * $aggregationWindowSeconds are combined in one row: the first hit inserts
+     * the row, every further hit in the window increments its "hits" column.
+     * This keeps the number of rows (and index updates) small during 404
+     * spikes without losing any hit.
+     *
+     * @return bool true if a new row was inserted, false if an existing row was incremented
+     */
+    public function record(NotFoundEntry $entry, int $aggregationWindowSeconds): bool
+    {
+        if ($aggregationWindowSeconds > 0) {
+            $uid = $this->findAggregationRow($entry, $entry->tstamp - $aggregationWindowSeconds);
+            if ($uid !== null) {
+                $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+                $qb->update(self::TABLE_NAME)
+                    ->set('hits', $qb->quoteIdentifier('hits') . ' + 1', false)
+                    ->where($qb->expr()->eq('uid', $qb->createNamedParameter($uid, ParameterType::INTEGER)))
+                    ->executeStatement();
+                return false;
+            }
+        }
+        $this->add($entry);
+        return true;
+    }
+
     public function add(NotFoundEntry $entry): void
     {
         $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
@@ -38,6 +66,7 @@ class DatabaseStorage
                 'is_bot' => $entry->isBot ? 1 : 0,
                 'site_identifier' => $entry->siteIdentifier,
                 'tstamp' => $entry->tstamp,
+                'hits' => 1,
                 'status' => 0,
             ],
             [
@@ -48,6 +77,7 @@ class DatabaseStorage
                 'is_bot' => ParameterType::INTEGER,
                 'site_identifier' => ParameterType::STRING,
                 'tstamp' => ParameterType::INTEGER,
+                'hits' => ParameterType::INTEGER,
                 'status' => ParameterType::INTEGER,
             ]
         );
@@ -110,5 +140,24 @@ class DatabaseStorage
         }
 
         return (int)$qb->executeQuery()->fetchOne();
+    }
+
+    private function findAggregationRow(NotFoundEntry $entry, int $since): ?int
+    {
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $uid = $qb->select('uid')
+            ->from(self::TABLE_NAME)
+            ->where(
+                $qb->expr()->eq('url', $qb->createNamedParameter($entry->url)),
+                $qb->expr()->eq('site_identifier', $qb->createNamedParameter($entry->siteIdentifier)),
+                $qb->expr()->eq('referrer', $qb->createNamedParameter($entry->referrer)),
+                $qb->expr()->eq('is_bot', $qb->createNamedParameter($entry->isBot ? 1 : 0, ParameterType::INTEGER)),
+                $qb->expr()->gt('tstamp', $qb->createNamedParameter($since, ParameterType::INTEGER)),
+            )
+            ->orderBy('uid', 'DESC')
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchOne();
+        return $uid === false ? null : (int)$uid;
     }
 }

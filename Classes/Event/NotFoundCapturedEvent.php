@@ -15,12 +15,12 @@ namespace B13\LostFound\Event;
 use B13\LostFound\DTO\NotFoundEntry;
 
 /**
- * Dispatched after a 404 entry has been persisted to the database.
+ * Dispatched when a 404 creates a new row in the database.
  *
  * Listeners can use this event to send notifications, trigger integrations,
- * or implement custom alerting logic. The event is NOT dispatched for
- * rate-limited requests (i.e. when the same URL was already recorded within
- * the last 60 seconds).
+ * or implement custom alerting logic. The event is NOT dispatched for hits
+ * that are added to an existing row within the aggregation window
+ * (rateLimitSeconds), so it fires at most once per URL and window.
  */
 final class NotFoundCapturedEvent
 {

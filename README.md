@@ -41,12 +41,12 @@ the extension still works for tracking and the backend module.
 1. A visitor requests a URL that does not exist
 2. TYPO3 returns a 404 response
 3. The `CaptureNotFoundMiddleware` intercepts the response after page resolution
-4. Backend users browsing the site are never tracked
+4. Requests of logged-in backend users are never tracked
 5. The request URL is normalized (UTM and other tracking parameters stripped,
    remaining query parameters sorted, fragment removed)
 6. Bot traffic is either classified or excluded based on configuration
-7. A short cache-backed rate limit prevents 404 spikes from overwhelming
-   the database
+7. Repeated hits on the same URL within a short window are counted in one
+   row, so 404 spikes do not flood the database
 8. The request is stored in `tx_lostfound_entry`
 
 ## Backend Module
@@ -101,7 +101,7 @@ Extension Configuration → lost_found):
 | Setting | Default | Description |
 |---|---|---|
 | `retentionDays` | `30` | Days to keep entries before scheduled cleanup |
-| `rateLimitSeconds` | `60` | Min interval between full INSERTs for the same URL |
+| `rateLimitSeconds` | `60` | Aggregation window: hits on the same URL within it share one row |
 | `stripQueryParameters` | `utm_*,gclid,fbclid` | Comma-separated query parameters to strip during normalization |
 | `botPatterns` | (default list) | Newline-separated user-agent substrings classifying bot traffic |
 | `botHandling` | `classify` | `classify` records bot traffic with a flag; `exclude` discards it |
@@ -145,7 +145,8 @@ entry. The backend module allows filtering by site.
 ## Events
 
 A PSR-14 event `B13\LostFound\Event\NotFoundCapturedEvent` is dispatched
-after each successful capture (rate-limited duplicates do not fire the event).
+when a 404 creates a new row (hits added to an existing row within the
+aggregation window do not fire the event).
 Listen to it to integrate with Slack, monitoring, or external alerting:
 
 ```php

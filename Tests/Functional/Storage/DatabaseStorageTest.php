@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of TYPO3 CMS-based extension "lost_found" by b13.
+ *
+ * It is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License, either version 2
+ * of the License, or any later version.
+ */
+
+namespace B13\LostFound\Tests\Functional\Storage;
+
+use B13\LostFound\DTO\NotFoundEntry;
+use B13\LostFound\Storage\DatabaseStorage;
+use PHPUnit\Framework\Attributes\Test;
+use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+
+final class DatabaseStorageTest extends FunctionalTestCase
+{
+    protected array $testExtensionsToLoad = ['typo3conf/ext/lost_found'];
+
+    private DatabaseStorage $subject;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->subject = $this->get(DatabaseStorage::class);
+    }
+
+    private function entry(array $override = []): NotFoundEntry
+    {
+        return new NotFoundEntry(
+            url: $override['url'] ?? 'https://example.com/missing',
+            referrer: $override['referrer'] ?? 'https://example.com/',
+            userAgent: '',
+            siteIdentifier: $override['site'] ?? 'main',
+            tstamp: $override['tstamp'] ?? 1_700_000_000,
+            isBot: $override['isBot'] ?? false,
+        );
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function rows(): array
+    {
+        return $this->getConnectionPool()->getConnectionForTable(DatabaseStorage::TABLE_NAME)
+            ->select(['*'], DatabaseStorage::TABLE_NAME, [], [], ['uid' => 'ASC'])
+            ->fetchAllAssociative();
+    }
+
+    #[Test]
+    public function firstHitInsertsARow(): void
+    {
+        self::assertTrue($this->subject->record($this->entry(), 60));
+
+        $rows = $this->rows();
+        self::assertCount(1, $rows);
+        self::assertSame(1, (int)$rows[0]['hits']);
+    }
+
+    #[Test]
+    public function furtherHitsWithinTheWindowIncrementTheRow(): void
+    {
+        self::assertTrue($this->subject->record($this->entry(), 60));
+        self::assertFalse($this->subject->record($this->entry(['tstamp' => 1_700_000_030]), 60));
+        self::assertFalse($this->subject->record($this->entry(['tstamp' => 1_700_000_059]), 60));
+
+        $rows = $this->rows();
+        self::assertCount(1, $rows);
+        self::assertSame(3, (int)$rows[0]['hits']);
+        self::assertSame(1_700_000_000, (int)$rows[0]['tstamp']);
+    }
+
+    #[Test]
+    public function aHitAfterTheWindowStartsANewRow(): void
+    {
+        $this->subject->record($this->entry(), 60);
+        self::assertTrue($this->subject->record($this->entry(['tstamp' => 1_700_000_060]), 60));
+
+        self::assertCount(2, $this->rows());
+    }
+
+    #[Test]
+    public function differentReferrerSiteOrTrafficTypeAreKeptApart(): void
+    {
+        $this->subject->record($this->entry(), 60);
+        $this->subject->record($this->entry(['referrer' => 'https://other.example/']), 60);
+        $this->subject->record($this->entry(['site' => 'other']), 60);
+        $this->subject->record($this->entry(['isBot' => true]), 60);
+        $this->subject->record($this->entry(['url' => 'https://example.com/else']), 60);
+
+        self::assertCount(5, $this->rows());
+    }
+
+    #[Test]
+    public function aWindowOfZeroAlwaysInserts(): void
+    {
+        $this->subject->record($this->entry(), 0);
+        $this->subject->record($this->entry(), 0);
+
+        self::assertCount(2, $this->rows());
+    }
+}

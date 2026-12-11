@@ -8,7 +8,7 @@ All settings live in the extension configuration:
 | Setting | Default | Description |
 |---|---|---|
 | `retentionDays` | `30` | Days to keep entries before the cleanup deletes them |
-| `rateLimitSeconds` | `60` | Minimum interval between two stored hits for the same URL and site |
+| `rateLimitSeconds` | `60` | Aggregation window: hits on the same URL within it share one database row |
 | `stripQueryParameters` | `utm_source,utm_medium,utm_campaign,utm_term,utm_content,gclid,fbclid` | Query parameters removed before storage |
 | `botHandling` | `classify` | `classify` stores bot hits with a flag, `exclude` drops them |
 | `botPatterns` | built-in list | Newline-separated user-agent substrings that mark a request as bot traffic |
@@ -52,11 +52,17 @@ built-in list covers common search engine crawlers, monitoring services, and
 HTTP libraries. Bot traffic changes faster than releases do; extend the list
 when you see crawlers among the human hits.
 
-## Rate Limit
+## Aggregation Window
 
-Within `rateLimitSeconds`, repeated hits on the same URL and site are not
-stored. This protects the database during 404 spikes, for example when a bot
-scans hundreds of paths. The limit uses the `lost_found_rate_limit` cache,
-which runs on the file cache backend by default. On setups with several web
-servers, move it to a shared backend such as Redis, otherwise each server
-counts on its own.
+Every hit is counted. To keep the table small during 404 spikes, hits on the
+same URL, site, referrer, and traffic type within `rateLimitSeconds` are
+added to one database row instead of creating a row each: the first hit
+inserts the row, every further hit in the window increments its hit counter.
+After the window, the next hit starts a new row.
+
+As a consequence, "first seen" and "last seen" are accurate to the length of
+the window, and with `storeUserAgent` enabled a row keeps the user agent of
+its first hit. Set the window to `0` to store one row per hit.
+
+The extension uses no cache for this, so it works the same on setups with
+several web servers.
