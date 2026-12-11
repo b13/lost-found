@@ -111,7 +111,7 @@ Extension Configuration → lost_found):
 | `retentionDays` | `30` | Days to keep entries before scheduled cleanup |
 | `rateLimitSeconds` | `60` | Aggregation window: hits on the same URL within it share one row |
 | `stripQueryParameters` | `utm_*,gclid,fbclid` | Comma-separated query parameters to strip during normalization |
-| `botPatterns` | (default list) | Newline-separated user-agent substrings classifying bot traffic |
+| `botPatterns` | empty | User-agent substrings classifying bot traffic, one per line. Empty uses the built-in list, your own patterns replace it |
 | `botHandling` | `classify` | `classify` records bot traffic with a flag; `exclude` discards it |
 | `dashboardWidgetThreshold` | `5` | Min hits for a URL to appear in the widget |
 | `dashboardWidgetTimeframe` | `7d` | Widget time window (`24h` or `7d`) |

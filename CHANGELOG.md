@@ -15,6 +15,9 @@ First stable release.
   lost_found` or Install Tool → Analyze Database Structure). It adds the
   column `hits`, which starts at 1 for every existing row, so existing counts
   stay correct, and replaces the index `url` with the index `aggregation`.
+- Check the extension configuration field *Bot user-agent patterns*
+  (`botPatterns`). If it contains only `bot`, empty it to use the full
+  built-in list. Earlier versions wrote just `bot` there, see Fixed.
 - The cache `lost_found_rate_limit` is gone. Its leftover directory
   `var/cache/data/lost_found_rate_limit/` can be deleted.
 
@@ -111,6 +114,11 @@ First stable release.
   the aggregation window and both privacy settings.
 - **The module shows one reload button in TYPO3 v14.** The core adds its own
   reload button there, so the module now adds one only in TYPO3 v13.
+- **The built-in bot patterns are used.** The default of `botPatterns` was a
+  multi-line value, of which TYPO3 only reads the first line. So only `bot`
+  was configured, and requests from curl, wget, Lighthouse, python-requests and
+  other tools counted as human. The field is now empty by default, which uses
+  the built-in list of 18 patterns.
 - **The site filter shows the selected site.** The list was filtered, but the
   select box always showed "All sites".
 - **The icons no longer change the colors of other backend icons.** The
