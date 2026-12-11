@@ -2,6 +2,7 @@
 /Tests/ export-ignore
 /Build/ export-ignore
 /.Build/ export-ignore
+/.php-cs-fixer.dist.php export-ignore
 
 # Git metadata
 /.gitattributes export-ignore

@@ -2,7 +2,15 @@
   "name": "b13/lost-found",
   "type": "typo3-cms-extension",
   "description": "Track and triage 404 errors in TYPO3: capture, filter, and clean up broken URLs in a backend module.",
-  "homepage": "https://github.com/b13/lost-found",
+  "keywords": [
+    "TYPO3",
+    "extension",
+    "404",
+    "not found",
+    "broken links",
+    "monitoring"
+  ],
+  "homepage": "https://b13.com/typo3-extensions/lost-found?utm_source=packagist&utm_medium=referral&utm_campaign=lost-found",
   "authors": [
     {
       "name": "b13 GmbH",
@@ -12,13 +20,18 @@
   "license": "GPL-2.0-or-later",
   "require": {
     "php": "^8.2",
-    "typo3/cms-core": "^13.4 || ^14.0"
+    "typo3/cms-core": "^13.4 || ^14.0",
+    "typo3/cms-backend": "^13.4 || ^14.0",
+    "typo3/cms-frontend": "^13.4 || ^14.0"
   },
   "require-dev": {
     "typo3/testing-framework": "^9.0",
     "phpunit/phpunit": "^11.0",
     "typo3/cms-scheduler": "^13.4 || ^14.0",
-    "typo3/cms-dashboard": "^13.4 || ^14.0"
+    "typo3/cms-dashboard": "^13.4 || ^14.0",
+    "phpstan/phpstan": "^2.1",
+    "typo3/coding-standards": "^0.8",
+    "friendsofphp/php-cs-fixer": "^3.51"
   },
   "suggest": {
     "typo3/cms-scheduler": "Required for the scheduled cleanup task that deletes old 404 entries automatically.",
@@ -50,5 +63,12 @@
       "web-dir": ".Build/Web",
       "app-dir": ".Build"
     }
+  },
+  "support": {
+    "docs": "https://b13.com/typo3-extensions/lost-found?utm_source=packagist&utm_medium=referral&utm_campaign=lost-found",
+    "email": "typo3@b13.com",
+    "issues": "https://github.com/b13/lost-found/issues",
+    "source": "https://github.com/b13/lost-found",
+    "security": "https://github.com/b13/lost-found/blob/main/SECURITY.md"
   }
 }

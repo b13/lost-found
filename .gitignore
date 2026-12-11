@@ -1,5 +1,13 @@
 .Build/
 vendor/
 var/
+packages/
 composer.lock
 .phpunit.result.cache
+.php-cs-fixer.cache
+.idea/
+.DS_Store
+
+# Local-only files that must never be committed to this public repository
+/.internal/
+/.claude/
