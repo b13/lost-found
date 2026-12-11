@@ -79,9 +79,10 @@ final class CaptureNotFoundMiddlewareTest extends FunctionalTestCase
     #[Test]
     public function middlewareRunsAfterSiteAndBackendUserAndBeforePageResolver(): void
     {
-        // The resolver lists the stack innermost first; reverse it into the
-        // order in which a request passes through the middlewares.
-        $stack = array_reverse(array_keys($this->get(MiddlewareStackResolver::class)->resolve('frontend')->getArrayCopy()));
+        // The resolver lists the stack innermost first (an array in TYPO3 v13,
+        // an ArrayObject in v14); reverse it into the order in which a request
+        // passes through the middlewares.
+        $stack = array_reverse(array_keys(iterator_to_array($this->get(MiddlewareStackResolver::class)->resolve('frontend'))));
         $position = array_search('b13/lost-found/capture-not-found', $stack, true);
 
         self::assertNotFalse($position);
