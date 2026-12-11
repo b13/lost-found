@@ -5,7 +5,18 @@ All notable changes to `b13/lost-found` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0] - Unreleased
+
+First stable release.
+
+### Upgrading from a development version
+
+- Run the database schema update (`vendor/bin/typo3 extension:setup -e
+  lost_found` or Install Tool → Analyze Database Structure). It adds the
+  column `hits`, which starts at 1 for every existing row, so existing counts
+  stay correct, and replaces the index `url` with the index `aggregation`.
+- The cache `lost_found_rate_limit` is gone. Its leftover directory
+  `var/cache/data/lost_found_rate_limit/` can be deleted.
 
 ### Added
 
@@ -40,6 +51,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Editors only see their own sites.** The backend module, its actions, the
+  CSV export, and the dashboard widget are limited to sites whose root page
+  lies inside the editor's web mounts. Entries without a site are visible to
+  administrators only. Write actions and the export check module access.
+- `rateLimitSeconds` is now the aggregation window (see above);
+  `NotFoundCapturedEvent` is dispatched when a hit creates a new row.
+- `typo3/cms-backend` and `typo3/cms-frontend` are required explicitly.
+- Extension state is `stable`; `composer.json` carries the version for
+  TYPO3 v14's classic mode.
 - **Renamed to Lost & Found.** The package is now `b13/lost-found`, the
   extension key `lost_found`, the PHP namespace `B13\LostFound`, the table
   `tx_lostfound_entry`, and the CLI command `lost-found:cleanup`. Anyone who
@@ -66,6 +86,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Every 404 hit is counted.** Hits on a URL that had already been recorded
+  were dropped by the rate limit instead of being counted. Because the rate
+  limit cache ran on a backend that ignores lifetimes, a URL was recorded only
+  once until the caches were flushed, and every new URL left a file in
+  `var/cache/`. Repeated hits within `rateLimitSeconds` now increment the hit
+  counter of one row, and no cache is used any more.
+- **Requests of logged-in backend users are detected by their session**, not
+  by the presence of the `be_typo_user` cookie. Visitors with a stale or
+  forged cookie are recorded, and the middleware now runs after the site and
+  backend user resolution in TYPO3 v13 and v14.
+- **Over-long URLs, referrers, and user agents are truncated** to their column
+  length, and a database error while recording no longer turns the 404 page
+  into an error page.
+- **The CSV export neutralizes spreadsheet formulas.** URL, site, and referrer
+  values that start with `=`, `+`, `-`, `@`, a tab, or a carriage return are
+  prefixed with an apostrophe.
+- **The module only redirects back into itself** after an action; other
+  return URLs are ignored.
 - **The icons no longer change the colors of other backend icons.** The
   icons carried their colors in `<style>` blocks with generic class names.
   The backend renders icons inline in several places, such as the module
