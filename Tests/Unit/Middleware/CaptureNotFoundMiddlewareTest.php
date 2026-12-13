@@ -29,6 +29,7 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
 
 final class CaptureNotFoundMiddlewareTest extends TestCase
 {
@@ -188,6 +189,18 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
         self::assertNotNull($captured);
         self::assertFalse($captured->isBot);
         self::assertSame(NotFoundEntry::CATEGORY_HUMAN, $captured->userAgentCategory);
+    }
+
+    #[Test]
+    public function aRequestOutsideEverySiteIsStoredWithoutSite(): void
+    {
+        $entry = $this->captureEntry(
+            (new ServerRequest('https://unknown.example/missing'))
+                ->withHeader('User-Agent', 'Mozilla/5.0')
+                ->withAttribute('site', new NullSite())
+        );
+
+        self::assertSame('', $entry->siteIdentifier);
     }
 
     #[Test]
