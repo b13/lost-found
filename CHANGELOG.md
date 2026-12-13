@@ -95,6 +95,10 @@ First stable release.
   once until the caches were flushed, and every new URL left a file in
   `var/cache/`. Repeated hits within `rateLimitSeconds` now increment the hit
   counter of one row, and no cache is used any more.
+- **Ignored URLs stay ignored.** A new hit on an ignored URL was stored as an
+  open entry, so the URL was back in the list with its next hit. New entries
+  of a URL that is ignored on its site are now stored as ignored, until the
+  URL is restored.
 - **Requests of logged-in backend users are detected by their session**, not
   by the presence of the `be_typo_user` cookie. Visitors with a stale or
   forged cookie are recorded, and the middleware now runs after the site and

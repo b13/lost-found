@@ -105,6 +105,33 @@ final class DatabaseStorageTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function aNewRowOfAnIgnoredUrlIsIgnoredToo(): void
+    {
+        $this->subject->record($this->entry(), 60);
+        $this->subject->ignoreByUrls(['https://example.com/missing']);
+
+        $this->subject->record($this->entry(['tstamp' => 1_700_000_060]), 60);
+        $this->subject->record($this->entry(['tstamp' => 1_700_000_070, 'referrer' => 'https://other.example/']), 60);
+        $this->subject->record($this->entry(['tstamp' => 1_700_000_070, 'site' => 'other']), 60);
+
+        $rows = $this->rows();
+        self::assertCount(4, $rows);
+        self::assertSame([1, 1, 1, 0], array_map(static fn(array $row): int => (int)$row['status'], $rows));
+    }
+
+    #[Test]
+    public function aRestoredUrlRecordsOpenRowsAgain(): void
+    {
+        $this->subject->record($this->entry(), 60);
+        $this->subject->ignoreByUrls(['https://example.com/missing']);
+        $this->subject->restoreByUrls(['https://example.com/missing']);
+
+        $this->subject->record($this->entry(['tstamp' => 1_700_000_060]), 60);
+
+        self::assertSame([0, 0], array_map(static fn(array $row): int => (int)$row['status'], $this->rows()));
+    }
+
+    #[Test]
     public function ignoreAndRestoreAreLimitedToAllowedSites(): void
     {
         $this->subject->add($this->entry(['site' => 'main']));
