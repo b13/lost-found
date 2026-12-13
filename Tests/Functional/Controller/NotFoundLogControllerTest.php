@@ -15,10 +15,13 @@ namespace B13\LostFound\Tests\Functional\Controller;
 use B13\LostFound\Controller\NotFoundLogController;
 use B13\LostFound\Storage\DatabaseStorage;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\Module\ModuleProvider;
+use TYPO3\CMS\Backend\Routing\Router;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
@@ -63,6 +66,18 @@ final class NotFoundLogControllerTest extends FunctionalTestCase
             "    base: '/'",
             '',
         ]));
+    }
+
+    /**
+     * A GET request that carries the route and module, as the backend
+     * dispatcher adds them, so the module view can be rendered.
+     */
+    private function moduleRequest(array $queryParams = []): ServerRequest
+    {
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($GLOBALS['BE_USER']);
+        return $this->request('GET', $queryParams)
+            ->withAttribute('route', $this->get(Router::class)->getRoute('lost_found_log'))
+            ->withAttribute('module', $this->get(ModuleProvider::class)->getModule('lost_found_log'));
     }
 
     private function request(string $method, array $queryParams = [], array $body = []): ServerRequest
@@ -179,6 +194,22 @@ final class NotFoundLogControllerTest extends FunctionalTestCase
         self::assertStringContainsString('https://example.com/missing', $csv);
         self::assertStringNotContainsString('https://other.example/missing', $csv);
         self::assertStringNotContainsString('https://unknown.example/missing', $csv);
+    }
+
+    #[Test]
+    public function deleteAllIsOfferedInTheListButNotForASingleUrl(): void
+    {
+        $this->setUpBackendUser(1);
+        $controller = $this->get(NotFoundLogController::class);
+
+        $list = (string)$controller->handleRequest($this->moduleRequest())->getBody();
+        self::assertStringContainsString('value="deleteAll"', $list);
+
+        $singleUrl = (string)$controller->handleRequest(
+            $this->moduleRequest(['urlFilter' => 'https://example.com/missing', 'groupByReferrer' => '1'])
+        )->getBody();
+        self::assertStringContainsString('https://example.com/missing', $singleUrl);
+        self::assertStringNotContainsString('value="deleteAll"', $singleUrl);
     }
 
     #[Test]

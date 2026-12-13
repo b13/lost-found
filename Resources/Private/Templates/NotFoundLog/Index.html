@@ -208,7 +208,7 @@
                 </f:if>
             </f:if>
             <!-- Delete all (active or ignored, depending on current view) -->
-            <f:if condition="{totalUrls} > 0">
+            <f:if condition="{totalUrls} > 0 && !{demand.urlFilter}">
                 <button type="submit" name="action" value="deleteAll" class="btn btn-danger btn-sm"
                         onclick="return confirm('{f:translate(key: \'LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:action.deleteAll.confirm\')}')">
                     <f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:action.deleteAll"/>
