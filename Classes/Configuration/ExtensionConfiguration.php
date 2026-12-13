@@ -73,7 +73,12 @@ final class ExtensionConfiguration
     {
         $raw = (string)$this->get('botPatterns', '');
         $patterns = $this->splitList($raw, "\n");
-        return $patterns !== [] ? $patterns : self::DEFAULT_BOT_PATTERNS;
+        // Before 1.0.0 the field defaulted to a multi-line value, of which TYPO3
+        // stored only the first line, "bot". Treat that leftover as empty.
+        if ($patterns === [] || $patterns === ['bot']) {
+            return self::DEFAULT_BOT_PATTERNS;
+        }
+        return $patterns;
     }
 
     public function getBotHandling(): string
