@@ -175,11 +175,47 @@ final class NotFoundLogControllerTest extends FunctionalTestCase
         $this->get(NotFoundLogController::class)->handleRequest(
             $this->request('POST', body: [
                 'action' => 'ignoreSelectedUrls',
-                'selectedUrls' => ['https://example.com/missing', 'https://other.example/missing'],
+                'selectedEntries' => [
+                    's:main' => ['https://example.com/missing'],
+                    's:other' => ['https://other.example/missing'],
+                ],
             ])
         );
 
         self::assertSame(['' => 0, 'main' => 1, 'other' => 0], $this->statusBySite());
+    }
+
+    #[Test]
+    public function ignoreAndDeleteActOnTheSelectedSiteOnly(): void
+    {
+        $this->setUpBackendUser(1);
+        $connection = $this->getConnectionPool()->getConnectionForTable(DatabaseStorage::TABLE_NAME);
+        $connection->insert(
+            DatabaseStorage::TABLE_NAME,
+            ['url' => 'https://example.com/missing', 'site_identifier' => 'other', 'tstamp' => time(), 'hits' => 1]
+        );
+        $controller = $this->get(NotFoundLogController::class);
+
+        $controller->handleRequest($this->request('POST', body: [
+            'action' => 'ignoreSelectedUrls',
+            'selectedEntries' => ['s:main' => ['https://example.com/missing']],
+        ]));
+        $status = $connection->select(['site_identifier', 'status'], DatabaseStorage::TABLE_NAME, ['url' => 'https://example.com/missing'])
+            ->fetchAllKeyValue();
+        self::assertSame(1, (int)$status['main']);
+        self::assertSame(0, (int)$status['other']);
+
+        $controller->handleRequest($this->request('POST', body: [
+            'action' => 'deleteSelectedUrls',
+            'selectedEntries' => ['s:' => ['https://unknown.example/missing'], 's:other' => ['https://example.com/missing']],
+        ]));
+        self::assertSame(
+            [['main', 'https://example.com/missing'], ['other', 'https://other.example/missing']],
+            array_map(
+                static fn(array $row): array => [$row['site_identifier'], $row['url']],
+                $connection->select(['site_identifier', 'url'], DatabaseStorage::TABLE_NAME, [], [], ['site_identifier' => 'ASC', 'url' => 'ASC'])->fetchAllAssociative()
+            )
+        );
     }
 
     #[Test]
@@ -204,6 +240,7 @@ final class NotFoundLogControllerTest extends FunctionalTestCase
 
         $list = (string)$controller->handleRequest($this->moduleRequest())->getBody();
         self::assertStringContainsString('value="deleteAll"', $list);
+        self::assertStringContainsString('name="selectedEntries[s:main][]" value="https://example.com/missing"', $list);
 
         $singleUrl = (string)$controller->handleRequest(
             $this->moduleRequest(['urlFilter' => 'https://example.com/missing', 'groupByReferrer' => '1'])

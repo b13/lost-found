@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace B13\LostFound\Storage;
 
 use B13\LostFound\DTO\NotFoundEntry;
+use B13\LostFound\Repository\EntrySelection;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -148,6 +149,37 @@ class DatabaseStorage
             ->executeQuery()
             ->fetchOne();
         return $uid === false ? null : (int)$uid;
+    }
+
+    /**
+     * Ignores the selected URLs on their sites.
+     *
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     */
+    public function ignoreSelection(EntrySelection $selection, ?array $allowedSiteIdentifiers = null): void
+    {
+        $this->setStatusBySelection($selection->restrictedTo($allowedSiteIdentifiers), 1);
+    }
+
+    /**
+     * Restores the selected URLs on their sites.
+     *
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     */
+    public function restoreSelection(EntrySelection $selection, ?array $allowedSiteIdentifiers = null): void
+    {
+        $this->setStatusBySelection($selection->restrictedTo($allowedSiteIdentifiers), 0);
+    }
+
+    private function setStatusBySelection(EntrySelection $selection, int $status): void
+    {
+        if ($selection->isEmpty()) {
+            return;
+        }
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $qb->update(self::TABLE_NAME)->set('status', $status);
+        $selection->applyTo($qb);
+        $qb->executeStatement();
     }
 
     /**

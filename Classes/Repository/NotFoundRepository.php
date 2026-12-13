@@ -145,6 +145,23 @@ class NotFoundRepository
     }
 
     /**
+     * Deletes all entries of the selected URLs on their sites.
+     *
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     */
+    public function deleteSelection(EntrySelection $selection, ?array $allowedSiteIdentifiers = null): void
+    {
+        $selection = $selection->restrictedTo($allowedSiteIdentifiers);
+        if ($selection->isEmpty()) {
+            return;
+        }
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $qb->delete(self::TABLE_NAME);
+        $selection->applyTo($qb);
+        $qb->executeStatement();
+    }
+
+    /**
      * Deletes all entries whose URL exactly matches one of the given values.
      * Used when deleting grouped rows (removes all individual hits for that URL).
      *

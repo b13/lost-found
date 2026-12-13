@@ -44,9 +44,9 @@ Referrers are stored as scheme, host, and path only. See
 
 | Action | What it does |
 |---|---|
-| Ignore | Hides the URL from the list and the widget, keeps its history |
+| Ignore | Hides the URL on its site from the list and the widget, keeps its history. New hits on it are stored as ignored |
 | Restore | Brings an ignored URL back |
-| Delete | Removes the selected URLs and all their hits |
+| Delete | Removes the selected URLs and all their hits on their site |
 | Export CSV | Downloads the current filtered list, semicolon-separated |
 
 Ignored entries survive the regular cleanup unless `cleanupIgnoredEntries` is
