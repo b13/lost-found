@@ -311,7 +311,7 @@ class NotFoundRepository
         }
         if ($demand->referrer !== '') {
             $qb->andWhere(
-                $qb->expr()->like('referrer', $qb->createNamedParameter('%' . $demand->referrer . '%'))
+                $qb->expr()->like('referrer', $qb->createNamedParameter('%' . $qb->escapeLikeWildcards($demand->referrer) . '%'))
             );
         }
         $dateFrom = $demand->getDateFromTimestamp();

@@ -46,6 +46,16 @@ final class NotFoundRepositoryFiltersTest extends FunctionalTestCase
         );
     }
 
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function referrerFilterTreatsWildcardsAsText(): void
+    {
+        $this->insertRow(['referrer' => 'https://example.com/100%_off']);
+        $this->insertRow(['url' => 'https://example.com/other', 'referrer' => 'https://example.com/1000-off']);
+
+        self::assertCount(1, $this->subject->findByDemandGrouped(new Demand(referrer: '100%_off')));
+        self::assertCount(1, $this->subject->findByDemandGrouped(new Demand(referrer: '%')));
+    }
+
     // -----------------------------------------------------------------------
     // minHitCount filter
     // -----------------------------------------------------------------------
