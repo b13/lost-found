@@ -14,6 +14,7 @@ namespace B13\LostFound\Controller;
 
 use B13\LostFound\Export\CsvExport;
 use B13\LostFound\Repository\Demand;
+use B13\LostFound\Repository\EntrySelection;
 use B13\LostFound\Repository\NotFoundRepository;
 use B13\LostFound\Security\SiteAccess;
 use B13\LostFound\Storage\DatabaseStorage;
@@ -148,17 +149,14 @@ final class NotFoundLogController
 
         $returnUrl = $this->sanitizeReturnUrl((string)($body['returnUrl'] ?? ''));
         $allowedSites = $this->siteAccess->getAllowedSiteIdentifiers($this->getBackendUser());
-        $urls = array_values(array_filter(
-            array_map('strval', (array)($body['selectedUrls'] ?? [])),
-            static fn(string $url): bool => $url !== ''
-        ));
+        $selection = EntrySelection::fromFormValue($body['selectedEntries'] ?? []);
 
         if ($action === 'ignoreSelectedUrls') {
-            $this->storage->ignoreByUrls($urls, $allowedSites);
+            $this->storage->ignoreSelection($selection, $allowedSites);
         } elseif ($action === 'restoreSelectedUrls') {
-            $this->storage->restoreByUrls($urls, $allowedSites);
+            $this->storage->restoreSelection($selection, $allowedSites);
         } elseif ($action === 'deleteSelectedUrls') {
-            $this->repository->deleteByUrls($urls, $allowedSites);
+            $this->repository->deleteSelection($selection, $allowedSites);
         } elseif ($action === 'deleteAll') {
             $siteIdentifier = (string)($body['siteIdentifier'] ?? '');
             $this->repository->deleteAll($siteIdentifier !== '' ? $siteIdentifier : null, $allowedSites);
@@ -325,9 +323,17 @@ final class NotFoundLogController
             $buttonBar->addButton($reloadButton, ButtonBar::BUTTON_POSITION_RIGHT);
         }
 
+        $displayName = $languageService->sL('LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:module.title');
+        $docHeader = $view->getDocHeaderComponent();
+        // TYPO3 v14 builds the shortcut button itself from a context; the
+        // method does not exist in v13, which PHPStan cannot see on v14.
+        if (method_exists($docHeader, 'setShortcutContext')) { // @phpstan-ignore function.alreadyNarrowedType
+            $docHeader->setShortcutContext(self::MODULE_IDENTIFIER, $displayName);
+            return;
+        }
         $shortcutButton = $buttonBar->makeShortcutButton()
             ->setRouteIdentifier(self::MODULE_IDENTIFIER)
-            ->setDisplayName($languageService->sL('LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:module.title'));
+            ->setDisplayName($displayName);
         $buttonBar->addButton($shortcutButton, ButtonBar::BUTTON_POSITION_RIGHT);
     }
 

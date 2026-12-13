@@ -34,7 +34,7 @@ final class DatabaseStorageTest extends FunctionalTestCase
         return new NotFoundEntry(
             url: $override['url'] ?? 'https://example.com/missing',
             referrer: $override['referrer'] ?? 'https://example.com/',
-            userAgent: '',
+            userAgent: $override['userAgent'] ?? '',
             siteIdentifier: $override['site'] ?? 'main',
             tstamp: $override['tstamp'] ?? 1_700_000_000,
             isBot: $override['isBot'] ?? false,
@@ -93,6 +93,19 @@ final class DatabaseStorageTest extends FunctionalTestCase
         $this->subject->record($this->entry(['url' => 'https://example.com/else']), 60);
 
         self::assertCount(5, $this->rows());
+    }
+
+    #[Test]
+    public function storedUserAgentsAreKeptApart(): void
+    {
+        $this->subject->record($this->entry(['userAgent' => 'Mozilla/5.0 Firefox']), 60);
+        $this->subject->record($this->entry(['userAgent' => 'Mozilla/5.0 Chrome']), 60);
+        $this->subject->record($this->entry(['userAgent' => 'Mozilla/5.0 Chrome']), 60);
+
+        self::assertSame(
+            ['Mozilla/5.0 Firefox' => 1, 'Mozilla/5.0 Chrome' => 2],
+            array_map('intval', array_column($this->rows(), 'hits', 'user_agent'))
+        );
     }
 
     #[Test]

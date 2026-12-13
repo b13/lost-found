@@ -227,7 +227,7 @@
                             <span class="form-check form-check-type-toggle">
                                 <input type="checkbox" class="form-check-input" id="select-all"
                                        title="{f:translate(key: 'LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:action.selectAll')}"
-                                       onclick="document.querySelectorAll('input[name=\'selectedUrls[]\']').forEach(cb => cb.checked = this.checked)"/>
+                                       onclick="document.querySelectorAll('.js-lostfound-select').forEach(cb => cb.checked = this.checked)"/>
                             </span>
                         </th>
                         <th>
@@ -292,7 +292,7 @@
                         <tr>
                             <td class="col-checkbox">
                                 <span class="form-check form-check-type-toggle">
-                                    <input type="checkbox" class="form-check-input" name="selectedUrls[]" value="{entry.url}"/>
+                                    <input type="checkbox" class="form-check-input js-lostfound-select" name="selectedEntries[s:{entry.site_identifier}][]" value="{entry.url}"/>
                                 </span>
                             </td>
                             <td>{entry.site_identifier}</td>

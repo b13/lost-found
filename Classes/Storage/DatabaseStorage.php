@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace B13\LostFound\Storage;
 
 use B13\LostFound\DTO\NotFoundEntry;
+use B13\LostFound\Repository\EntrySelection;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -28,7 +29,7 @@ class DatabaseStorage
     /**
      * Records one 404 hit.
      *
-     * Hits for the same URL, site, referrer and traffic type within
+     * Hits for the same URL, site, referrer, traffic type and stored user agent within
      * $aggregationWindowSeconds are combined in one row: the first hit inserts
      * the row, every further hit in the window increments its "hits" column.
      * This keeps the number of rows (and index updates) small during 404
@@ -141,6 +142,8 @@ class DatabaseStorage
                 $qb->expr()->eq('site_identifier', $qb->createNamedParameter($entry->siteIdentifier)),
                 $qb->expr()->eq('referrer', $qb->createNamedParameter($entry->referrer)),
                 $qb->expr()->eq('is_bot', $qb->createNamedParameter($entry->isBot ? 1 : 0, ParameterType::INTEGER)),
+                // Empty unless storeUserAgent is on; then each user agent keeps its own row.
+                $qb->expr()->eq('user_agent', $qb->createNamedParameter($entry->userAgent)),
                 $qb->expr()->gt('tstamp', $qb->createNamedParameter($since, ParameterType::INTEGER)),
             )
             ->orderBy('uid', 'DESC')
@@ -148,6 +151,37 @@ class DatabaseStorage
             ->executeQuery()
             ->fetchOne();
         return $uid === false ? null : (int)$uid;
+    }
+
+    /**
+     * Ignores the selected URLs on their sites.
+     *
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     */
+    public function ignoreSelection(EntrySelection $selection, ?array $allowedSiteIdentifiers = null): void
+    {
+        $this->setStatusBySelection($selection->restrictedTo($allowedSiteIdentifiers), 1);
+    }
+
+    /**
+     * Restores the selected URLs on their sites.
+     *
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     */
+    public function restoreSelection(EntrySelection $selection, ?array $allowedSiteIdentifiers = null): void
+    {
+        $this->setStatusBySelection($selection->restrictedTo($allowedSiteIdentifiers), 0);
+    }
+
+    private function setStatusBySelection(EntrySelection $selection, int $status): void
+    {
+        if ($selection->isEmpty()) {
+            return;
+        }
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $qb->update(self::TABLE_NAME)->set('status', $status);
+        $selection->applyTo($qb);
+        $qb->executeStatement();
     }
 
     /**

@@ -5,7 +5,9 @@ All notable changes to `b13/lost-found` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.0] - Unreleased
+## [Unreleased]
+
+## [1.0.0] — Unreleased
 
 First stable release.
 
@@ -15,9 +17,10 @@ First stable release.
   lost_found` or Install Tool → Analyze Database Structure). It adds the
   column `hits`, which starts at 1 for every existing row, so existing counts
   stay correct, and replaces the index `url` with the index `aggregation`.
-- Check the extension configuration field *Bot user-agent patterns*
-  (`botPatterns`). If it contains only `bot`, empty it to use the full
-  built-in list. Earlier versions wrote just `bot` there, see Fixed.
+- The extension configuration field *Bot user-agent patterns*
+  (`botPatterns`) may still contain just `bot`, which earlier versions wrote
+  there (see Fixed). That value is now treated like an empty field, so the
+  full built-in list applies without any change.
 - The cache `lost_found_rate_limit` is gone. Its leftover directory
   `var/cache/data/lost_found_rate_limit/` can be deleted.
 
@@ -50,7 +53,7 @@ First stable release.
   the v14 core registration). The Lost & Found module now lives under
   Link Management instead of Site.
 - Tests for the new services, plus extended coverage for the existing
-  middleware and command (now 70+ tests across unit and functional).
+  middleware and command.
 
 ### Changed
 
@@ -63,13 +66,13 @@ First stable release.
 - `typo3/cms-backend` and `typo3/cms-frontend` are required explicitly.
 - Extension state is `stable`; `composer.json` carries the version for
   TYPO3 v14's classic mode.
-- **Renamed to Lost & Found.** The package is now `b13/lost-found`, the
-  extension key `lost_found`, the PHP namespace `B13\LostFound`, the table
-  `tx_lostfound_entry`, and the CLI command `lost-found:cleanup`. Anyone who
-  installed a development version of `b13/link-monitor` needs to switch the
-  package, run the database schema update, re-grant module access to editor
-  groups, and re-add the scheduler task and the dashboard widget. Entries in
-  the old table are not migrated.
+- **Ignore, restore, and delete act on one URL on one site.** A row of the
+  module is a URL on a site, but the actions used to change the URL on every
+  site the user could access.
+- **Different user agents get their own rows** while `storeUserAgent` is
+  enabled, so each stored user agent keeps its own hit count.
+- In TYPO3 v14 the module provides its shortcut through the doc header
+  instead of adding a shortcut button, which v14 deprecates.
 - **The raw user agent is no longer stored by default.** The bot/human
   classification in `is_bot` and `user_agent_category` is all the module
   needs, so `user_agent` stays empty unless `storeUserAgent` is enabled.
@@ -105,6 +108,12 @@ First stable release.
 - **The minimum hits filter works on PostgreSQL.** The filter referred to a
   column alias that PostgreSQL does not accept in `HAVING`, so the dashboard
   widget and the module failed there as soon as a minimum was set.
+- **Requests outside every site are stored without a site.** They were
+  stored with the placeholder `#NULL` that TYPO3 uses for such requests.
+- **The total number of hits honors the minimum hits filter.** It counted the
+  hits of all URLs, including those the filter hides.
+- **The referrer filter treats `%` and `_` as text.** They acted as
+  wildcards of the database search.
 - **Delete all is no longer offered for a single URL.** The referrer
   breakdown of one URL showed the button, although it deletes all entries of
   the selected site, or of all accessible sites.
@@ -145,8 +154,6 @@ First stable release.
 - **Documentation chapters** for installation, the backend module, the
   dashboard widget, cleanup, configuration, privacy, and events in
   `Documentation/`.
-- **README** no longer refers to a commercial edition and describes the new
-  privacy defaults.
 
 ### Soft dependencies
 

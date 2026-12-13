@@ -124,6 +124,17 @@ class NotFoundRepository
      */
     public function countByDemand(Demand $demand): int
     {
+        if ($demand->minHitCount > 0) {
+            // Only the hits of the groups the list shows count.
+            $innerQb = $this->buildGroupedQuery($demand);
+            $innerQb->selectLiteral('SUM(' . $innerQb->quoteIdentifier('hits') . ') AS group_hits');
+            $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
+            return (int)$connection->executeQuery(
+                'SELECT SUM(group_hits) FROM (' . $innerQb->getSQL() . ') AS grp_hits',
+                $innerQb->getParameters(),
+                $innerQb->getParameterTypes()
+            )->fetchOne();
+        }
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $qb->selectLiteral('SUM(hits)')->from(self::TABLE_NAME);
         $this->applyFilters($qb, $demand);
@@ -142,6 +153,23 @@ class NotFoundRepository
             ->orderBy('site_identifier', 'ASC');
         $this->applySiteScope($qb, $allowedSiteIdentifiers);
         return array_map('strval', $qb->executeQuery()->fetchFirstColumn());
+    }
+
+    /**
+     * Deletes all entries of the selected URLs on their sites.
+     *
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     */
+    public function deleteSelection(EntrySelection $selection, ?array $allowedSiteIdentifiers = null): void
+    {
+        $selection = $selection->restrictedTo($allowedSiteIdentifiers);
+        if ($selection->isEmpty()) {
+            return;
+        }
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $qb->delete(self::TABLE_NAME);
+        $selection->applyTo($qb);
+        $qb->executeStatement();
     }
 
     /**
@@ -283,7 +311,7 @@ class NotFoundRepository
         }
         if ($demand->referrer !== '') {
             $qb->andWhere(
-                $qb->expr()->like('referrer', $qb->createNamedParameter('%' . $demand->referrer . '%'))
+                $qb->expr()->like('referrer', $qb->createNamedParameter('%' . $qb->escapeLikeWildcards($demand->referrer) . '%'))
             );
         }
         $dateFrom = $demand->getDateFromTimestamp();

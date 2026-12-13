@@ -27,7 +27,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Core\Context\Context;
-use TYPO3\CMS\Core\Site\Entity\SiteInterface;
+use TYPO3\CMS\Core\Site\Entity\Site;
 
 final class CaptureNotFoundMiddleware implements MiddlewareInterface, LoggerAwareInterface
 {
@@ -70,7 +70,8 @@ final class CaptureNotFoundMiddleware implements MiddlewareInterface, LoggerAwar
         }
 
         $site = $request->getAttribute('site');
-        $siteIdentifier = $site instanceof SiteInterface ? $site->getIdentifier() : '';
+        // A request outside every site carries a NullSite, whose identifier is "#NULL".
+        $siteIdentifier = $site instanceof Site ? $site->getIdentifier() : '';
 
         $url = mb_substr($this->urlNormalizer->normalize($request->getUri()), 0, self::MAX_URL_LENGTH);
         $referrer = $this->config->getStoreFullReferrer()

@@ -7,7 +7,4 @@ composer.lock
 .php-cs-fixer.cache
 .idea/
 .DS_Store
-
-# Local-only files that must never be committed to this public repository
-/.internal/
 /.claude/
