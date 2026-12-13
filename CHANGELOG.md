@@ -102,6 +102,12 @@ First stable release.
 - **The number of URLs honors the minimum hits filter.** With *Minimum hits*
   set, the query that counts the URLs of the list lost the hit count it
   filters on, so the count and the pagination were wrong.
+- **The minimum hits filter works on PostgreSQL.** The filter referred to a
+  column alias that PostgreSQL does not accept in `HAVING`, so the dashboard
+  widget and the module failed there as soon as a minimum was set.
+- **Delete all is no longer offered for a single URL.** The referrer
+  breakdown of one URL showed the button, although it deletes all entries of
+  the selected site, or of all accessible sites.
 - **Requests of logged-in backend users are detected by their session**, not
   by the presence of the `be_typo_user` cookie. Visitors with a stale or
   forged cookie are recorded, and the middleware now runs after the site and
