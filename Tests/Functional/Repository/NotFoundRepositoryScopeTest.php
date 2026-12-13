@@ -79,6 +79,14 @@ final class NotFoundRepositoryScopeTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function countUrlsHonorsTheMinHitCountFilter(): void
+    {
+        self::assertSame(3, $this->subject->countUrlsByDemand(new Demand()));
+        self::assertSame(2, $this->subject->countUrlsByDemand(new Demand(minHitCount: 6)));
+        self::assertSame(2, $this->subject->countUrlsByDemand(new Demand(groupByReferrer: true, minHitCount: 5)));
+    }
+
+    #[Test]
     public function restrictedDemandOnlyReturnsAllowedSites(): void
     {
         $demand = (new Demand())->withAllowedSiteIdentifiers(['main']);

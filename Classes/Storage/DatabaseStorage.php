@@ -34,6 +34,9 @@ class DatabaseStorage
      * This keeps the number of rows (and index updates) small during 404
      * spikes without losing any hit.
      *
+     * A new row of a URL that is ignored on its site is stored as ignored too,
+     * so an ignored URL stays out of the list until it is restored.
+     *
      * @return bool true if a new row was inserted, false if an existing row was incremented
      */
     public function record(NotFoundEntry $entry, int $aggregationWindowSeconds): bool
@@ -49,11 +52,14 @@ class DatabaseStorage
                 return false;
             }
         }
-        $this->add($entry);
+        $this->add($entry, $this->isIgnored($entry->url, $entry->siteIdentifier) ? 1 : 0);
         return true;
     }
 
-    public function add(NotFoundEntry $entry): void
+    /**
+     * @param int $status 0 = open, 1 = ignored
+     */
+    public function add(NotFoundEntry $entry, int $status = 0): void
     {
         $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
         $connection->insert(
@@ -67,7 +73,7 @@ class DatabaseStorage
                 'site_identifier' => $entry->siteIdentifier,
                 'tstamp' => $entry->tstamp,
                 'hits' => 1,
-                'status' => 0,
+                'status' => $status,
             ],
             [
                 'url' => ParameterType::STRING,
@@ -107,6 +113,22 @@ class DatabaseStorage
             );
         }
         $qb->executeStatement();
+    }
+
+    private function isIgnored(string $url, string $siteIdentifier): bool
+    {
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $uid = $qb->select('uid')
+            ->from(self::TABLE_NAME)
+            ->where(
+                $qb->expr()->eq('url', $qb->createNamedParameter($url)),
+                $qb->expr()->eq('site_identifier', $qb->createNamedParameter($siteIdentifier)),
+                $qb->expr()->eq('status', $qb->createNamedParameter(1, ParameterType::INTEGER)),
+            )
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchOne();
+        return $uid !== false;
     }
 
     private function findAggregationRow(NotFoundEntry $entry, int $since): ?int
