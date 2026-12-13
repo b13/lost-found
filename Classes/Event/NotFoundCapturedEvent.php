@@ -20,7 +20,8 @@ use B13\LostFound\DTO\NotFoundEntry;
  * Listeners can use this event to send notifications, trigger integrations,
  * or implement custom alerting logic. The event is NOT dispatched for hits
  * that are added to an existing row within the aggregation window
- * (rateLimitSeconds), so it fires at most once per URL and window.
+ * (rateLimitSeconds), so it fires about once per URL and window. Two hits
+ * that arrive at the same moment can each create a row and dispatch it.
  */
 final class NotFoundCapturedEvent
 {
