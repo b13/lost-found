@@ -107,7 +107,8 @@ class NotFoundRepository
     public function countUrlsByDemand(Demand $demand): int
     {
         $innerQb = $this->buildGroupedQuery($demand);
-        $innerQb->selectLiteral('1');
+        // Keeps the hit_count alias, which the minimum hits filter (HAVING) needs.
+        $innerQb->selectLiteral('SUM(hits) AS hit_count');
 
         $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
         $result = $connection->executeQuery(
