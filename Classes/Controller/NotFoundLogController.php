@@ -325,9 +325,9 @@ final class NotFoundLogController
 
         $displayName = $languageService->sL('LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:module.title');
         $docHeader = $view->getDocHeaderComponent();
-        // TYPO3 v14 builds the shortcut button itself from a context; the
-        // method does not exist in v13, which PHPStan cannot see on v14.
-        if (method_exists($docHeader, 'setShortcutContext')) { // @phpstan-ignore function.alreadyNarrowedType
+        // TYPO3 v14 builds the shortcut button itself from a context. The
+        // method does not exist in v13 (see Build/phpstan/phpstan.neon).
+        if (method_exists($docHeader, 'setShortcutContext')) {
             $docHeader->setShortcutContext(self::MODULE_IDENTIFIER, $displayName);
             return;
         }
