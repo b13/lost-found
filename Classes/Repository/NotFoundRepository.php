@@ -124,6 +124,17 @@ class NotFoundRepository
      */
     public function countByDemand(Demand $demand): int
     {
+        if ($demand->minHitCount > 0) {
+            // Only the hits of the groups the list shows count.
+            $innerQb = $this->buildGroupedQuery($demand);
+            $innerQb->selectLiteral('SUM(' . $innerQb->quoteIdentifier('hits') . ') AS group_hits');
+            $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
+            return (int)$connection->executeQuery(
+                'SELECT SUM(group_hits) FROM (' . $innerQb->getSQL() . ') AS grp_hits',
+                $innerQb->getParameters(),
+                $innerQb->getParameterTypes()
+            )->fetchOne();
+        }
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $qb->selectLiteral('SUM(hits)')->from(self::TABLE_NAME);
         $this->applyFilters($qb, $demand);
