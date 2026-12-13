@@ -29,7 +29,7 @@ class DatabaseStorage
     /**
      * Records one 404 hit.
      *
-     * Hits for the same URL, site, referrer and traffic type within
+     * Hits for the same URL, site, referrer, traffic type and stored user agent within
      * $aggregationWindowSeconds are combined in one row: the first hit inserts
      * the row, every further hit in the window increments its "hits" column.
      * This keeps the number of rows (and index updates) small during 404
@@ -142,6 +142,8 @@ class DatabaseStorage
                 $qb->expr()->eq('site_identifier', $qb->createNamedParameter($entry->siteIdentifier)),
                 $qb->expr()->eq('referrer', $qb->createNamedParameter($entry->referrer)),
                 $qb->expr()->eq('is_bot', $qb->createNamedParameter($entry->isBot ? 1 : 0, ParameterType::INTEGER)),
+                // Empty unless storeUserAgent is on; then each user agent keeps its own row.
+                $qb->expr()->eq('user_agent', $qb->createNamedParameter($entry->userAgent)),
                 $qb->expr()->gt('tstamp', $qb->createNamedParameter($since, ParameterType::INTEGER)),
             )
             ->orderBy('uid', 'DESC')

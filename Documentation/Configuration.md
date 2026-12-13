@@ -60,14 +60,15 @@ crawler, copy the list above into the field and append your pattern.
 ## Aggregation Window
 
 Every hit is counted. To keep the table small during 404 spikes, hits on the
-same URL, site, referrer, and traffic type within `rateLimitSeconds` are
+same URL, site, referrer, traffic type, and stored user agent within
+`rateLimitSeconds` are
 added to one database row instead of creating a row each: the first hit
 inserts the row, every further hit in the window increments its hit counter.
 After the window, the next hit starts a new row.
 
 As a consequence, "first seen" and "last seen" are accurate to the length of
-the window, and with `storeUserAgent` enabled a row keeps the user agent of
-its first hit. Set the window to `0` to store one row per hit.
+the window. With `storeUserAgent` enabled, each user agent gets its own row.
+Set the window to `0` to store one row per hit.
 
 The extension uses no cache for this, so it works the same on setups with
 several web servers.
