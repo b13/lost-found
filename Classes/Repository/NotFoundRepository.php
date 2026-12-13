@@ -77,7 +77,8 @@ class NotFoundRepository
             );
         }
         if ($thresholdHits > 1) {
-            $qb->having($qb->expr()->gte('hit_count', $qb->createNamedParameter($thresholdHits, ParameterType::INTEGER)));
+            // PostgreSQL does not accept output aliases in HAVING, so the aggregate is repeated.
+            $qb->having('SUM(' . $qb->quoteIdentifier('hits') . ') >= ' . $qb->createNamedParameter($thresholdHits, ParameterType::INTEGER));
         }
 
         $rows = $qb->executeQuery()->fetchAllAssociative();
@@ -107,8 +108,7 @@ class NotFoundRepository
     public function countUrlsByDemand(Demand $demand): int
     {
         $innerQb = $this->buildGroupedQuery($demand);
-        // Keeps the hit_count alias, which the minimum hits filter (HAVING) needs.
-        $innerQb->selectLiteral('SUM(hits) AS hit_count');
+        $innerQb->selectLiteral('1');
 
         $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
         $result = $connection->executeQuery(
@@ -243,8 +243,10 @@ class NotFoundRepository
         $this->applyFilters($qb, $demand);
 
         if ($demand->minHitCount > 0) {
+            // PostgreSQL does not accept output aliases in HAVING, so the aggregate is repeated.
             $qb->having(
-                $qb->expr()->gte('hit_count', $qb->createNamedParameter($demand->minHitCount, ParameterType::INTEGER))
+                'SUM(' . $qb->quoteIdentifier('hits') . ') >= '
+                . $qb->createNamedParameter($demand->minHitCount, ParameterType::INTEGER)
             );
         }
 
