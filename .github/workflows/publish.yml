@@ -66,7 +66,7 @@ jobs:
           tools: composer
 
       - name: Install tailor
-        run: composer global require typo3/tailor --prefer-dist --no-progress
+        run: composer global require typo3/tailor:2.1.0 --prefer-dist --no-progress
 
       - name: Publish to TER
         env:
