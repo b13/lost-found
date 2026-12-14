@@ -55,9 +55,7 @@ crawlers, monitoring services, and HTTP libraries: `bot`, `crawl`, `spider`,
 `facebookexternalhit`, `twitterbot`, `linkedinbot`.
 
 Your own patterns replace the built-in list rather than extend it. To add a
-crawler, copy the list above into the field and append your pattern. A field
-that contains only `bot`, as left behind by versions before 1.0.0, counts as
-empty.
+crawler, copy the list above into the field and append your pattern.
 
 ## Aggregation Window
 

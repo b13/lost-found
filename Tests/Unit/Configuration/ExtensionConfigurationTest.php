@@ -127,14 +127,6 @@ final class ExtensionConfigurationTest extends TestCase
     }
 
     #[Test]
-    public function aLeftoverBotOnlyValueFallsBackToDefaults(): void
-    {
-        $subject = $this->makeSubject(['botPatterns' => 'bot']);
-
-        self::assertSame(ExtensionConfiguration::DEFAULT_BOT_PATTERNS, $subject->getBotPatterns());
-    }
-
-    #[Test]
     public function pathDoesNotExistExceptionFallsBackToDefault(): void
     {
         $core = $this->createMock(CoreExtensionConfiguration::class);
