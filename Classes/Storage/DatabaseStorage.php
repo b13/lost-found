@@ -35,10 +35,14 @@ class DatabaseStorage
      * This keeps the number of rows (and index updates) small during 404
      * spikes without losing any hit.
      *
-     * A new row of a URL that is ignored on its site is stored as ignored too,
-     * so an ignored URL stays out of the list until it is restored.
+     * Hits on a URL that is ignored on its site stay out of the list until
+     * the URL is restored. After the window they are added to the latest
+     * ignored row with the same referrer, traffic type and user agent, which
+     * then carries the time of the last hit. So an ignored URL keeps a fixed
+     * number of rows however often it is requested.
      *
-     * @return bool true if a new row was inserted, false if an existing row was incremented
+     * @return bool true if a new open row was inserted, false if the hit was
+     *              added to an existing row or stored as ignored
      */
     public function record(NotFoundEntry $entry, int $aggregationWindowSeconds): bool
     {
@@ -53,7 +57,21 @@ class DatabaseStorage
                 return false;
             }
         }
-        $this->add($entry, $this->isIgnored($entry->url, $entry->siteIdentifier) ? 1 : 0);
+        if ($this->isIgnored($entry->url, $entry->siteIdentifier)) {
+            $uid = $this->findAggregationRow($entry, null, 1);
+            if ($uid === null) {
+                $this->add($entry, 1);
+                return false;
+            }
+            $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+            $qb->update(self::TABLE_NAME)
+                ->set('hits', $qb->quoteIdentifier('hits') . ' + 1', false)
+                ->set('tstamp', $entry->tstamp)
+                ->where($qb->expr()->eq('uid', $qb->createNamedParameter($uid, ParameterType::INTEGER)))
+                ->executeStatement();
+            return false;
+        }
+        $this->add($entry);
         return true;
     }
 
@@ -132,10 +150,14 @@ class DatabaseStorage
         return $uid !== false;
     }
 
-    private function findAggregationRow(NotFoundEntry $entry, int $since): ?int
+    /**
+     * @param int|null $since only rows newer than this, null for any age
+     * @param int|null $status only rows with this status, null for any status
+     */
+    private function findAggregationRow(NotFoundEntry $entry, ?int $since, ?int $status = null): ?int
     {
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        $uid = $qb->select('uid')
+        $qb->select('uid')
             ->from(self::TABLE_NAME)
             ->where(
                 $qb->expr()->eq('url', $qb->createNamedParameter($entry->url)),
@@ -144,9 +166,14 @@ class DatabaseStorage
                 $qb->expr()->eq('is_bot', $qb->createNamedParameter($entry->isBot ? 1 : 0, ParameterType::INTEGER)),
                 // Empty unless storeUserAgent is on; then each user agent keeps its own row.
                 $qb->expr()->eq('user_agent', $qb->createNamedParameter($entry->userAgent)),
-                $qb->expr()->gt('tstamp', $qb->createNamedParameter($since, ParameterType::INTEGER)),
-            )
-            ->orderBy('uid', 'DESC')
+            );
+        if ($since !== null) {
+            $qb->andWhere($qb->expr()->gt('tstamp', $qb->createNamedParameter($since, ParameterType::INTEGER)));
+        }
+        if ($status !== null) {
+            $qb->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($status, ParameterType::INTEGER)));
+        }
+        $uid = $qb->orderBy('uid', 'DESC')
             ->setMaxResults(1)
             ->executeQuery()
             ->fetchOne();

@@ -123,13 +123,29 @@ final class DatabaseStorageTest extends FunctionalTestCase
         $this->subject->record($this->entry(), 60);
         $this->subject->ignoreByUrls(['https://example.com/missing']);
 
-        $this->subject->record($this->entry(['tstamp' => 1_700_000_060]), 60);
-        $this->subject->record($this->entry(['tstamp' => 1_700_000_070, 'referrer' => 'https://other.example/']), 60);
-        $this->subject->record($this->entry(['tstamp' => 1_700_000_070, 'site' => 'other']), 60);
+        self::assertFalse($this->subject->record($this->entry(['tstamp' => 1_700_000_070, 'referrer' => 'https://other.example/']), 60));
+        self::assertTrue($this->subject->record($this->entry(['tstamp' => 1_700_000_070, 'site' => 'other']), 60));
 
         $rows = $this->rows();
-        self::assertCount(4, $rows);
-        self::assertSame([1, 1, 1, 0], array_map(static fn(array $row): int => (int)$row['status'], $rows));
+        self::assertCount(3, $rows);
+        self::assertSame([1, 1, 0], array_map(static fn(array $row): int => (int)$row['status'], $rows));
+    }
+
+    #[Test]
+    public function anIgnoredUrlKeepsItsRowsHoweverOftenItIsHit(): void
+    {
+        $this->subject->record($this->entry(), 60);
+        $this->subject->ignoreByUrls(['https://example.com/missing']);
+
+        for ($hour = 1; $hour <= 24; $hour++) {
+            self::assertFalse($this->subject->record($this->entry(['tstamp' => 1_700_000_000 + $hour * 3600]), 60));
+        }
+
+        $rows = $this->rows();
+        self::assertCount(1, $rows);
+        self::assertSame(1, (int)$rows[0]['status']);
+        self::assertSame(25, (int)$rows[0]['hits']);
+        self::assertSame(1_700_000_000 + 24 * 3600, (int)$rows[0]['tstamp']);
     }
 
     #[Test]

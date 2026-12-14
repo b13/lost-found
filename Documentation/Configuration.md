@@ -8,7 +8,7 @@ All settings live in the extension configuration:
 | Setting | Default | Description |
 |---|---|---|
 | `retentionDays` | `30` | Days to keep entries before the cleanup deletes them |
-| `rateLimitSeconds` | `60` | Aggregation window: hits on the same URL within it share one database row |
+| `rateLimitSeconds` | `60` | Aggregation window: hits on the same URL, site, referrer, traffic type and stored user agent within it share one database row |
 | `stripQueryParameters` | `utm_source,utm_medium,utm_campaign,utm_term,utm_content,gclid,fbclid` | Query parameters removed before storage |
 | `botHandling` | `classify` | `classify` stores bot hits with a flag, `exclude` drops them |
 | `botPatterns` | empty (built-in list) | User-agent substrings that mark a request as bot traffic, one per line. Empty uses the built-in list, your own patterns replace it |
@@ -71,6 +71,11 @@ After the window, the next hit starts a new row.
 As a consequence, "first seen" and "last seen" are accurate to the length of
 the window. With `storeUserAgent` enabled, each user agent gets its own row.
 Set the window to `0` to store one row per hit.
+
+Hits on a URL that is ignored on its site are added to its latest ignored row
+with the same referrer, traffic type and user agent, whatever the window. The
+row then shows the time of the last hit. An ignored URL therefore does not add
+rows, however often it is requested.
 
 The extension uses no cache for this, so it works the same on setups with
 several web servers.
