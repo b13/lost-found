@@ -196,17 +196,18 @@ class NotFoundRepository
     /**
      * Deletes all entries, or all entries of one site.
      *
+     * @param string|null $siteIdentifier null for all sites, '' for entries without site
      * @param list<string>|null $allowedSiteIdentifiers null means no restriction
      */
     public function deleteAll(?string $siteIdentifier = null, ?array $allowedSiteIdentifiers = null): void
     {
-        if (($siteIdentifier === null || $siteIdentifier === '') && $allowedSiteIdentifiers === null) {
+        if ($siteIdentifier === null && $allowedSiteIdentifiers === null) {
             $this->connectionPool->getConnectionForTable(self::TABLE_NAME)->truncate(self::TABLE_NAME);
             return;
         }
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $qb->delete(self::TABLE_NAME);
-        if ($siteIdentifier !== null && $siteIdentifier !== '') {
+        if ($siteIdentifier !== null) {
             $qb->andWhere(
                 $qb->expr()->eq('site_identifier', $qb->createNamedParameter($siteIdentifier))
             );
@@ -290,9 +291,10 @@ class NotFoundRepository
             $qb->expr()->eq('status', $qb->createNamedParameter($demand->showIgnored ? 1 : 0, ParameterType::INTEGER))
         );
 
-        if ($demand->siteIdentifier !== '') {
+        $siteIdentifier = Demand::siteConditionOf($demand->siteIdentifier);
+        if ($siteIdentifier !== null) {
             $qb->andWhere(
-                $qb->expr()->eq('site_identifier', $qb->createNamedParameter($demand->siteIdentifier))
+                $qb->expr()->eq('site_identifier', $qb->createNamedParameter($siteIdentifier))
             );
         }
         if ($demand->trafficType === Demand::TRAFFIC_TYPE_HUMAN) {

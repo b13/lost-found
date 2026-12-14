@@ -58,7 +58,9 @@ Referrers are stored as scheme, host, and path only. See
 | Export CSV | Downloads the current filtered list, semicolon-separated |
 
 Ignored entries survive the regular cleanup unless `cleanupIgnoredEntries` is
-enabled, so they serve as a record of what was triaged.
+enabled, so they serve as a record of what was triaged. New hits on an ignored
+URL are added to its existing ignored rows, so the table does not grow with
+them.
 
 ## Access
 

@@ -222,4 +222,12 @@ final class DemandTest extends TestCase
         self::assertArrayHasKey('orderField', $params);
         self::assertArrayHasKey('orderDirection', $params);
     }
+
+    #[Test]
+    public function siteFilterValueMapsToTheStoredSiteIdentifier(): void
+    {
+        self::assertNull(Demand::siteConditionOf(''));
+        self::assertSame('', Demand::siteConditionOf(Demand::WITHOUT_SITE));
+        self::assertSame('main', Demand::siteConditionOf('main'));
+    }
 }

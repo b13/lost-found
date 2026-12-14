@@ -5,6 +5,7 @@
  * attribute (set by the site resolver) on its request, and it must wrap the
  * page resolver and everything after it, where TYPO3 creates 404 responses.
  */
+
 return [
     'frontend' => [
         'b13/lost-found/capture-not-found' => [

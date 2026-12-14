@@ -44,7 +44,15 @@
             <select id="filter-site" name="siteIdentifier" class="form-select" onchange="this.form.submit()">
                 <option value=""><f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.allSites"/></option>
                 <f:for each="{sites}" as="site">
-                    <option value="{site}" <f:if condition="{demand.siteIdentifier} == {site}">selected="selected"</f:if>>{site}</option>
+                    <f:if condition="{site}">
+                        <f:then>
+                            <option value="{site}" <f:if condition="{demand.siteIdentifier} == {site}">selected="selected"</f:if>>{site}</option>
+                        </f:then>
+                        <f:else>
+                            <!-- "#none" is Demand::WITHOUT_SITE: requests that matched no site -->
+                            <option value="#none" <f:if condition="{demand.siteIdentifier} == '#none'">selected="selected"</f:if>><f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.withoutSite"/></option>
+                        </f:else>
+                    </f:if>
                 </f:for>
             </select>
         </div>
@@ -295,7 +303,12 @@
                                     <input type="checkbox" class="form-check-input js-lostfound-select" name="selectedEntries[s:{entry.site_identifier}][]" value="{entry.url}"/>
                                 </span>
                             </td>
-                            <td>{entry.site_identifier}</td>
+                            <td>
+                                <f:if condition="{entry.site_identifier}">
+                                    <f:then>{entry.site_identifier}</f:then>
+                                    <f:else><span class="text-body-secondary"><f:translate key="LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:filter.withoutSite"/></span></f:else>
+                                </f:if>
+                            </td>
                             <td class="col-path">
                                 <span title="{entry.url}">{entry.url -> f:format.crop(maxCharacters: 100, append: '…')}</span>
                             </td>
