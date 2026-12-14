@@ -36,10 +36,10 @@ class DatabaseStorage
      * spikes without losing any hit.
      *
      * Hits on a URL that is ignored on its site stay out of the list until
-     * the URL is restored. After the window they are added to the latest
-     * ignored row with the same referrer, traffic type and user agent, which
-     * then carries the time of the last hit. So an ignored URL keeps a fixed
-     * number of rows however often it is requested.
+     * the URL is restored. They are added to the latest ignored row with the
+     * same referrer, traffic type and user agent, whatever the window, and
+     * that row then carries the time of the latest hit. So an ignored URL
+     * keeps a fixed number of rows however often it is requested.
      *
      * @return bool true if a new open row was inserted, false if the hit was
      *              added to an existing row or stored as ignored
@@ -52,6 +52,14 @@ class DatabaseStorage
                 $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
                 $qb->update(self::TABLE_NAME)
                     ->set('hits', $qb->quoteIdentifier('hits') . ' + 1', false)
+                    // An ignored row carries the time of its latest hit, an open row keeps its first.
+                    ->set(
+                        'tstamp',
+                        'CASE WHEN ' . $qb->quoteIdentifier('status') . ' = 1 THEN '
+                            . $qb->createNamedParameter($entry->tstamp, ParameterType::INTEGER)
+                            . ' ELSE ' . $qb->quoteIdentifier('tstamp') . ' END',
+                        false
+                    )
                     ->where($qb->expr()->eq('uid', $qb->createNamedParameter($uid, ParameterType::INTEGER)))
                     ->executeStatement();
                 return false;
