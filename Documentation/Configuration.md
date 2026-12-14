@@ -78,5 +78,10 @@ with the same referrer, traffic type and user agent, whatever the window. The
 row then shows the time of the last hit. An ignored URL therefore does not add
 rows, however often it is requested.
 
+Whether two URLs count as the same depends on the database. SQLite and
+PostgreSQL compare them case-sensitively. MariaDB and MySQL with their usual
+case-insensitive collation treat `/Foo` and `/foo` as one URL: hits share a
+row, and ignoring or deleting one affects both.
+
 The extension uses no cache for this, so it works the same on setups with
 several web servers.

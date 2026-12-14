@@ -8,20 +8,5 @@ services:
     resource: ../Classes/*
     exclude:
       - ../Classes/DTO/*
+      # Registered in Services.php, only when typo3/cms-dashboard is installed
       - ../Classes/Widget/*
-
-  # Dashboard widget — registered via service tag so the dashboard module discovers it.
-  # Soft-depends on typo3/cms-dashboard; if not installed, this tag is simply ignored.
-  B13\LostFound\Widget\Top404UrlsWidget:
-    arguments:
-      $options:
-        limit: 10
-    tags:
-      - name: dashboard.widget
-        identifier: 'lostfound_top404'
-        groupNames: 'typo3'
-        title: 'LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:widget.top404.title'
-        description: 'LLL:EXT:lost_found/Resources/Private/Language/locallang_be.xlf:widget.top404.description'
-        iconIdentifier: 'module-lost-found'
-        height: 'medium'
-        width: 'medium'

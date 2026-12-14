@@ -33,8 +33,8 @@ First release. Supports TYPO3 v13.4 and v14 on PHP 8.2 or later.
   patterns.
 - **Backend module** under *Link Management* with a list of broken URLs per
   site, sorting, pagination, and filters for site (including entries
-  without site), period or date range, referrer, URL, minimum hits, and
-  traffic type. Each URL opens a breakdown by referrer.
+  without site), period or date range, referrer, minimum hits, and traffic
+  type. A URL with several referrers opens a breakdown by referrer.
 - **Ignore, restore, and delete** act on the selected URLs on their sites.
   An ignored URL stays out of the list and the widget until it is restored.
   *Delete all* removes the open and ignored entries of the selected site, or

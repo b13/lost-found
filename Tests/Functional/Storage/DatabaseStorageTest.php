@@ -132,6 +132,21 @@ final class DatabaseStorageTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function anIgnoredRowTakesTheTimeOfAHitWithinTheWindow(): void
+    {
+        $this->subject->record($this->entry(), 60);
+        $this->subject->record($this->entry(['url' => 'https://example.com/open']), 60);
+        $this->subject->ignoreByUrls(['https://example.com/missing']);
+
+        $this->subject->record($this->entry(['tstamp' => 1_700_000_030]), 60);
+        $this->subject->record($this->entry(['tstamp' => 1_700_000_030, 'url' => 'https://example.com/open']), 60);
+
+        $tstamps = array_map('intval', array_column($this->rows(), 'tstamp', 'url'));
+        self::assertSame(1_700_000_030, $tstamps['https://example.com/missing']);
+        self::assertSame(1_700_000_000, $tstamps['https://example.com/open']);
+    }
+
+    #[Test]
     public function anIgnoredUrlKeepsItsRowsHoweverOftenItIsHit(): void
     {
         $this->subject->record($this->entry(), 60);

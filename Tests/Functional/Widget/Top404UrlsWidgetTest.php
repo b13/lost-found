@@ -16,6 +16,7 @@ use B13\LostFound\Configuration\ExtensionConfiguration;
 use B13\LostFound\Repository\NotFoundRepository;
 use B13\LostFound\Security\SiteAccess;
 use B13\LostFound\Widget\Top404UrlsWidget;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
@@ -29,6 +30,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 /**
  * Renders the widget the way the dashboard does and checks its content.
  */
+#[Group('dashboard')]
 final class Top404UrlsWidgetTest extends FunctionalTestCase
 {
     protected array $coreExtensionsToLoad = ['dashboard'];
