@@ -158,8 +158,8 @@ final class NotFoundLogController
         } elseif ($action === 'deleteSelectedUrls') {
             $this->repository->deleteSelection($selection, $allowedSites);
         } elseif ($action === 'deleteAll') {
-            $siteIdentifier = (string)($body['siteIdentifier'] ?? '');
-            $this->repository->deleteAll($siteIdentifier !== '' ? $siteIdentifier : null, $allowedSites);
+            $siteIdentifier = Demand::siteConditionOf((string)($body['siteIdentifier'] ?? ''));
+            $this->repository->deleteAll($siteIdentifier, $allowedSites);
         }
 
         return new RedirectResponse($returnUrl ?: (string)$this->uriBuilder->buildUriFromRoute(self::MODULE_IDENTIFIER));

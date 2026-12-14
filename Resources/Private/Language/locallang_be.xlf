@@ -44,6 +44,9 @@
             <trans-unit id="filter.allSites">
                 <source>All sites</source>
             </trans-unit>
+            <trans-unit id="filter.withoutSite">
+                <source>Without site</source>
+            </trans-unit>
             <trans-unit id="filter.referrerPlaceholder">
                 <source>e.g. example.com</source>
             </trans-unit>

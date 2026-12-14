@@ -26,6 +26,9 @@ final class Demand
     /** Quick date presets; 'custom' means use dateFrom/dateTo fields directly */
     public const PERIOD_OPTIONS = ['', '24h', '7d', '30d'];
 
+    /** Filter value for entries of requests that matched no site */
+    public const WITHOUT_SITE = '#none';
+
     public const TRAFFIC_TYPE_ALL = '';
     public const TRAFFIC_TYPE_HUMAN = 'human';
     public const TRAFFIC_TYPE_BOT = 'bot';
@@ -163,6 +166,19 @@ final class Demand
         }
         $dt = \DateTimeImmutable::createFromFormat('Y-m-d', $this->dateTo);
         return $dt !== false ? $dt->setTime(23, 59, 59)->getTimestamp() : 0;
+    }
+
+    /**
+     * Turns the value of the site filter into the stored site identifier:
+     * null for all sites, '' for entries without site.
+     */
+    public static function siteConditionOf(string $siteFilter): ?string
+    {
+        return match ($siteFilter) {
+            '' => null,
+            self::WITHOUT_SITE => '',
+            default => $siteFilter,
+        };
     }
 
     public function hasActiveFilter(): bool

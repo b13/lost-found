@@ -58,6 +58,10 @@
                 <source>All sites</source>
                 <target>Alle Seiten</target>
             </trans-unit>
+            <trans-unit id="filter.withoutSite">
+                <source>Without site</source>
+                <target>Ohne Seite</target>
+            </trans-unit>
             <trans-unit id="filter.referrerPlaceholder">
                 <source>e.g. example.com</source>
                 <target>z.B. example.com</target>

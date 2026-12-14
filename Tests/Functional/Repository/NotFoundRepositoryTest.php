@@ -219,6 +219,22 @@ final class NotFoundRepositoryTest extends FunctionalTestCase
         self::assertSame('other', $rows[0]['site_identifier']);
     }
 
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function entriesWithoutSiteCanBeFilteredAndDeleted(): void
+    {
+        $this->insertRow(['site_identifier' => 'main']);
+        $this->insertRow(['site_identifier' => '', 'url' => 'https://example.com/nosite']);
+
+        self::assertSame(['', 'main'], $this->subject->findDistinctSiteIdentifiers());
+        $rows = $this->subject->findByDemandGrouped(new Demand(siteIdentifier: Demand::WITHOUT_SITE));
+        self::assertSame(['https://example.com/nosite'], array_column($rows, 'url'));
+
+        $this->subject->deleteAll(Demand::siteConditionOf(Demand::WITHOUT_SITE));
+
+        $rows = $this->subject->findByDemandGrouped(new Demand());
+        self::assertSame(['main'], array_column($rows, 'site_identifier'));
+    }
+
     // -----------------------------------------------------------------------
     // DatabaseStorage::deleteOlderThan (via ConnectionPool — same DB)
     // -----------------------------------------------------------------------
