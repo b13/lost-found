@@ -1,4 +1,5 @@
 <?php
+
 $EM_CONF[$_EXTKEY] = [
     'title' => 'Lost & Found',
     'description' => 'Track and triage 404 errors in TYPO3: capture, filter, and clean up broken URLs in a backend module.',
