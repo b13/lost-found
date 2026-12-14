@@ -21,7 +21,7 @@ Rows are grouped by URL. Query strings are normalized before storage, so
 
 | Filter | Effect |
 |---|---|
-| Site | Limit to one site of the installation |
+| Site | Limit to one site of the installation, or to entries of requests that matched no site (*Without site*, administrators only) |
 | Period | Last 24 hours, 7 days, 30 days, or a custom range |
 | URL | Substring match on the URL |
 | Referrer | Substring match on the referrer |
