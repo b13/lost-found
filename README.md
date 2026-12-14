@@ -146,8 +146,8 @@ sites whose root page is inside their web mounts.
 ## Events
 
 A PSR-14 event `B13\LostFound\Event\NotFoundCapturedEvent` is dispatched
-when a 404 creates a new row (hits added to an existing row within the
-aggregation window do not fire the event).
+when a 404 creates a new open row. Hits added to an existing row within the
+aggregation window and hits on ignored URLs do not fire the event.
 Listen to it to integrate with Slack, monitoring, or external alerting:
 
 ```php
