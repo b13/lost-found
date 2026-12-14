@@ -26,6 +26,9 @@ final class Demand
     /** Quick date presets; 'custom' means use dateFrom/dateTo fields directly */
     public const PERIOD_OPTIONS = ['', '24h', '7d', '30d'];
 
+    /** Filter value for entries of requests that matched no site */
+    public const WITHOUT_SITE = '#none';
+
     public const TRAFFIC_TYPE_ALL = '';
     public const TRAFFIC_TYPE_HUMAN = 'human';
     public const TRAFFIC_TYPE_BOT = 'bot';
@@ -51,7 +54,38 @@ final class Demand
         public readonly string $orderDirection = self::DEFAULT_ORDER_DIRECTION,
         public readonly int $page = 1,
         public readonly int $perPage = self::DEFAULT_LIMIT,
+        /**
+         * Site identifiers the current backend user may see; null means no
+         * restriction (administrators). Not part of the request state.
+         *
+         * @var list<string>|null
+         */
+        public readonly ?array $allowedSiteIdentifiers = null,
     ) {}
+
+    /**
+     * @param list<string>|null $allowedSiteIdentifiers
+     */
+    public function withAllowedSiteIdentifiers(?array $allowedSiteIdentifiers): self
+    {
+        return new self(
+            siteIdentifier: $this->siteIdentifier,
+            dateFrom: $this->dateFrom,
+            dateTo: $this->dateTo,
+            period: $this->period,
+            referrer: $this->referrer,
+            urlFilter: $this->urlFilter,
+            groupByReferrer: $this->groupByReferrer,
+            showIgnored: $this->showIgnored,
+            minHitCount: $this->minHitCount,
+            trafficType: $this->trafficType,
+            orderField: $this->orderField,
+            orderDirection: $this->orderDirection,
+            page: $this->page,
+            perPage: $this->perPage,
+            allowedSiteIdentifiers: $allowedSiteIdentifiers,
+        );
+    }
 
     public static function fromRequest(ServerRequestInterface $request): self
     {
@@ -134,6 +168,19 @@ final class Demand
         return $dt !== false ? $dt->setTime(23, 59, 59)->getTimestamp() : 0;
     }
 
+    /**
+     * Turns the value of the site filter into the stored site identifier:
+     * null for all sites, '' for entries without site.
+     */
+    public static function siteConditionOf(string $siteFilter): ?string
+    {
+        return match ($siteFilter) {
+            '' => null,
+            self::WITHOUT_SITE => '',
+            default => $siteFilter,
+        };
+    }
+
     public function hasActiveFilter(): bool
     {
         return $this->siteIdentifier !== ''
@@ -149,6 +196,8 @@ final class Demand
     /**
      * Returns all state params for building pagination/sort URLs (excludes 'page').
      * Only includes non-default values to keep URLs clean.
+     *
+     * @return array<string, string|int>
      */
     public function getStateParams(): array
     {

@@ -14,9 +14,11 @@ namespace B13\LostFound\Widget;
 
 use B13\LostFound\Configuration\ExtensionConfiguration;
 use B13\LostFound\Repository\NotFoundRepository;
+use B13\LostFound\Security\SiteAccess;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Dashboard\Widgets\RequestAwareWidgetInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetInterface;
@@ -37,6 +39,7 @@ final class Top404UrlsWidget implements WidgetInterface, RequestAwareWidgetInter
         private readonly ExtensionConfiguration $extensionConfiguration,
         private readonly BackendViewFactory $backendViewFactory,
         private readonly UriBuilder $uriBuilder,
+        private readonly SiteAccess $siteAccess,
         /** @var array<string, mixed> */
         private readonly array $options = [],
     ) {}
@@ -53,7 +56,7 @@ final class Top404UrlsWidget implements WidgetInterface, RequestAwareWidgetInter
         $timeframe = $this->extensionConfiguration->getDashboardWidgetTimeframe();
         $sinceTimestamp = $this->resolveSinceTimestamp($timeframe);
 
-        $entries = $this->repository->findTopUrls($limit, $threshold, $sinceTimestamp);
+        $entries = $this->findTopUrls($limit, $threshold, $sinceTimestamp);
 
         $view = $this->backendViewFactory->create(
             $this->request ?? $this->createSyntheticRequest(),
@@ -82,15 +85,34 @@ final class Top404UrlsWidget implements WidgetInterface, RequestAwareWidgetInter
         $sinceTimestamp = $this->resolveSinceTimestamp($timeframe);
 
         return [
-            'entries' => $this->repository->findTopUrls($limit, $threshold, $sinceTimestamp),
+            'entries' => $this->findTopUrls($limit, $threshold, $sinceTimestamp),
             'threshold' => $threshold,
             'timeframe' => $timeframe,
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getOptions(): array
     {
         return $this->options;
+    }
+
+    /**
+     * @return list<array{url: string, site_identifier: string, hit_count: int, last_seen: int}>
+     */
+    private function findTopUrls(int $limit, int $threshold, int $sinceTimestamp): array
+    {
+        $backendUser = $GLOBALS['BE_USER'] ?? null;
+        return $this->repository->findTopUrls(
+            $limit,
+            $threshold,
+            $sinceTimestamp,
+            $this->siteAccess->getAllowedSiteIdentifiers(
+                $backendUser instanceof BackendUserAuthentication ? $backendUser : null
+            )
+        );
     }
 
     private function resolveSinceTimestamp(string $timeframe): int

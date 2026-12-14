@@ -30,6 +30,8 @@ class NotFoundRepository
      *
      * Without groupByReferrer: GROUP BY url + site — adds referrer_count and last_referrer columns.
      * With groupByReferrer:    GROUP BY url + site + referrer.
+     *
+     * @return list<array<string, mixed>>
      */
     public function findByDemandGrouped(Demand $demand): array
     {
@@ -44,15 +46,16 @@ class NotFoundRepository
      * Top-N grouped 404 URLs for the dashboard widget.
      * Returns rows with: url, site_identifier, hit_count, last_seen.
      *
-     * @return array<int, array{url: string, site_identifier: string, hit_count: int, last_seen: int}>
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     * @return list<array{url: string, site_identifier: string, hit_count: int, last_seen: int}>
      */
-    public function findTopUrls(int $limit, int $thresholdHits, int $sinceTimestamp): array
+    public function findTopUrls(int $limit, int $thresholdHits, int $sinceTimestamp, ?array $allowedSiteIdentifiers = null): array
     {
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $qb->selectLiteral(
             'url',
             'site_identifier',
-            'COUNT(*) AS hit_count',
+            'SUM(hits) AS hit_count',
             'MAX(tstamp) AS last_seen'
         )
             ->from(self::TABLE_NAME)
@@ -66,6 +69,7 @@ class NotFoundRepository
             ->orderBy('hit_count', 'DESC')
             ->addOrderBy('last_seen', 'DESC')
             ->setMaxResults(max(1, $limit));
+        $this->applySiteScope($qb, $allowedSiteIdentifiers);
 
         if ($sinceTimestamp > 0) {
             $qb->andWhere(
@@ -73,7 +77,8 @@ class NotFoundRepository
             );
         }
         if ($thresholdHits > 1) {
-            $qb->having($qb->expr()->gte('hit_count', $qb->createNamedParameter($thresholdHits, ParameterType::INTEGER)));
+            // PostgreSQL does not accept output aliases in HAVING, so the aggregate is repeated.
+            $qb->having('SUM(' . $qb->quoteIdentifier('hits') . ') >= ' . $qb->createNamedParameter($thresholdHits, ParameterType::INTEGER));
         }
 
         $rows = $qb->executeQuery()->fetchAllAssociative();
@@ -87,6 +92,8 @@ class NotFoundRepository
 
     /**
      * Same as findByDemandGrouped but without pagination — for CSV export.
+     *
+     * @return list<array<string, mixed>>
      */
     public function findAllByDemandGrouped(Demand $demand): array
     {
@@ -117,28 +124,62 @@ class NotFoundRepository
      */
     public function countByDemand(Demand $demand): int
     {
+        if ($demand->minHitCount > 0) {
+            // Only the hits of the groups the list shows count.
+            $innerQb = $this->buildGroupedQuery($demand);
+            $innerQb->selectLiteral('SUM(' . $innerQb->quoteIdentifier('hits') . ') AS group_hits');
+            $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
+            return (int)$connection->executeQuery(
+                'SELECT SUM(group_hits) FROM (' . $innerQb->getSQL() . ') AS grp_hits',
+                $innerQb->getParameters(),
+                $innerQb->getParameterTypes()
+            )->fetchOne();
+        }
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        $qb->count('uid')->from(self::TABLE_NAME);
+        $qb->selectLiteral('SUM(hits)')->from(self::TABLE_NAME);
         $this->applyFilters($qb, $demand);
         return (int)$qb->executeQuery()->fetchOne();
     }
 
-    public function findDistinctSiteIdentifiers(): array
+    /**
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     * @return list<string>
+     */
+    public function findDistinctSiteIdentifiers(?array $allowedSiteIdentifiers = null): array
     {
         $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        return $qb
-            ->selectLiteral('DISTINCT site_identifier')
+        $qb->selectLiteral('DISTINCT site_identifier')
             ->from(self::TABLE_NAME)
-            ->orderBy('site_identifier', 'ASC')
-            ->executeQuery()
-            ->fetchFirstColumn();
+            ->orderBy('site_identifier', 'ASC');
+        $this->applySiteScope($qb, $allowedSiteIdentifiers);
+        return array_map('strval', $qb->executeQuery()->fetchFirstColumn());
+    }
+
+    /**
+     * Deletes all entries of the selected URLs on their sites.
+     *
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     */
+    public function deleteSelection(EntrySelection $selection, ?array $allowedSiteIdentifiers = null): void
+    {
+        $selection = $selection->restrictedTo($allowedSiteIdentifiers);
+        if ($selection->isEmpty()) {
+            return;
+        }
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $qb->delete(self::TABLE_NAME);
+        $selection->applyTo($qb);
+        $qb->executeStatement();
     }
 
     /**
      * Deletes all entries whose URL exactly matches one of the given values.
      * Used when deleting grouped rows (removes all individual hits for that URL).
+     *
+     * @param list<string> $urls
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
      */
-    public function deleteByUrls(array $urls): void
+    public function deleteByUrls(array $urls, ?array $allowedSiteIdentifiers = null): void
     {
         if ($urls === []) {
             return;
@@ -147,22 +188,55 @@ class NotFoundRepository
         $qb->delete(self::TABLE_NAME)
             ->where(
                 $qb->expr()->in('url', $qb->createNamedParameter($urls, ArrayParameterType::STRING))
-            )
-            ->executeStatement();
+            );
+        $this->applySiteScope($qb, $allowedSiteIdentifiers);
+        $qb->executeStatement();
     }
 
-    public function deleteAll(?string $siteIdentifier = null): void
+    /**
+     * Deletes all entries, or all entries of one site.
+     *
+     * @param string|null $siteIdentifier null for all sites, '' for entries without site
+     * @param list<string>|null $allowedSiteIdentifiers null means no restriction
+     */
+    public function deleteAll(?string $siteIdentifier = null, ?array $allowedSiteIdentifiers = null): void
     {
-        $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
-        if ($siteIdentifier !== null && $siteIdentifier !== '') {
-            $connection->delete(
-                self::TABLE_NAME,
-                ['site_identifier' => $siteIdentifier],
-                ['site_identifier' => ParameterType::STRING]
-            );
-        } else {
-            $connection->truncate(self::TABLE_NAME);
+        if ($siteIdentifier === null && $allowedSiteIdentifiers === null) {
+            $this->connectionPool->getConnectionForTable(self::TABLE_NAME)->truncate(self::TABLE_NAME);
+            return;
         }
+        $qb = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
+        $qb->delete(self::TABLE_NAME);
+        if ($siteIdentifier !== null) {
+            $qb->andWhere(
+                $qb->expr()->eq('site_identifier', $qb->createNamedParameter($siteIdentifier))
+            );
+        }
+        $this->applySiteScope($qb, $allowedSiteIdentifiers);
+        $qb->executeStatement();
+    }
+
+    /**
+     * Restricts a query to the given site identifiers. null means no
+     * restriction, an empty list matches nothing.
+     *
+     * @param list<string>|null $allowedSiteIdentifiers
+     */
+    private function applySiteScope(QueryBuilder $qb, ?array $allowedSiteIdentifiers): void
+    {
+        if ($allowedSiteIdentifiers === null) {
+            return;
+        }
+        if ($allowedSiteIdentifiers === []) {
+            $qb->andWhere('1 = 0');
+            return;
+        }
+        $qb->andWhere(
+            $qb->expr()->in(
+                'site_identifier',
+                $qb->createNamedParameter($allowedSiteIdentifiers, ArrayParameterType::STRING)
+            )
+        );
     }
 
     private function buildGroupedQuery(Demand $demand): QueryBuilder
@@ -174,7 +248,7 @@ class NotFoundRepository
                 'url',
                 'site_identifier',
                 'referrer',
-                'COUNT(*) AS hit_count',
+                'SUM(hits) AS hit_count',
                 'MAX(tstamp) AS last_seen',
                 'MIN(tstamp) AS first_seen'
             )
@@ -184,7 +258,7 @@ class NotFoundRepository
             $qb->selectLiteral(
                 'url',
                 'site_identifier',
-                'COUNT(*) AS hit_count',
+                'SUM(hits) AS hit_count',
                 'MAX(tstamp) AS last_seen',
                 'MIN(tstamp) AS first_seen',
                 'COUNT(DISTINCT referrer) AS referrer_count',
@@ -198,8 +272,10 @@ class NotFoundRepository
         $this->applyFilters($qb, $demand);
 
         if ($demand->minHitCount > 0) {
+            // PostgreSQL does not accept output aliases in HAVING, so the aggregate is repeated.
             $qb->having(
-                $qb->expr()->gte('hit_count', $qb->createNamedParameter($demand->minHitCount, ParameterType::INTEGER))
+                'SUM(' . $qb->quoteIdentifier('hits') . ') >= '
+                . $qb->createNamedParameter($demand->minHitCount, ParameterType::INTEGER)
             );
         }
 
@@ -208,14 +284,17 @@ class NotFoundRepository
 
     private function applyFilters(QueryBuilder $qb, Demand $demand): void
     {
+        $this->applySiteScope($qb, $demand->allowedSiteIdentifiers);
+
         // Status filter: default shows active (0), showIgnored shows ignored (1)
         $qb->andWhere(
             $qb->expr()->eq('status', $qb->createNamedParameter($demand->showIgnored ? 1 : 0, ParameterType::INTEGER))
         );
 
-        if ($demand->siteIdentifier !== '') {
+        $siteIdentifier = Demand::siteConditionOf($demand->siteIdentifier);
+        if ($siteIdentifier !== null) {
             $qb->andWhere(
-                $qb->expr()->eq('site_identifier', $qb->createNamedParameter($demand->siteIdentifier))
+                $qb->expr()->eq('site_identifier', $qb->createNamedParameter($siteIdentifier))
             );
         }
         if ($demand->trafficType === Demand::TRAFFIC_TYPE_HUMAN) {
@@ -234,7 +313,7 @@ class NotFoundRepository
         }
         if ($demand->referrer !== '') {
             $qb->andWhere(
-                $qb->expr()->like('referrer', $qb->createNamedParameter('%' . $demand->referrer . '%'))
+                $qb->expr()->like('referrer', $qb->createNamedParameter('%' . $qb->escapeLikeWildcards($demand->referrer) . '%'))
             );
         }
         $dateFrom = $demand->getDateFromTimestamp();

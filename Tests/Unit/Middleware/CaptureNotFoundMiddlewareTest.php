@@ -23,12 +23,13 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use TYPO3\CMS\Core\Cache\Backend\NullBackend;
-use TYPO3\CMS\Core\Cache\CacheManager;
-use TYPO3\CMS\Core\Cache\Frontend\VariableFrontend;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration as CoreExtensionConfiguration;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
 
 final class CaptureNotFoundMiddlewareTest extends TestCase
 {
@@ -45,13 +46,10 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
         DatabaseStorage $storage,
         ?EventDispatcherInterface $dispatcher = null,
         array $configOverrides = [],
+        ?Context $context = null,
     ): CaptureNotFoundMiddleware {
         $dispatcher ??= $this->createMock(EventDispatcherInterface::class);
-
-        // Real in-memory cache so rate-limiting logic can run without file I/O
-        $cache = new VariableFrontend('lost_found_rate_limit', new NullBackend('test'));
-        $cacheManager = $this->createMock(CacheManager::class);
-        $cacheManager->method('getCache')->willReturn($cache);
+        $context ??= new Context();
 
         $config = $this->makeConfig($configOverrides);
 
@@ -60,7 +58,7 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
             new BotDetector($config),
             new UrlNormalizer($config),
             $dispatcher,
-            $cacheManager,
+            $context,
             $config,
         );
     }
@@ -69,7 +67,7 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
     public function non404ResponseIsPassedThrough(): void
     {
         $storage = $this->createMock(DatabaseStorage::class);
-        $storage->expects(self::never())->method('add');
+        $storage->expects(self::never())->method('record');
 
         $subject = $this->makeSubject($storage);
 
@@ -85,7 +83,7 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
     public function botRequestIsNotStoredInExcludeMode(): void
     {
         $storage = $this->createMock(DatabaseStorage::class);
-        $storage->expects(self::never())->method('add');
+        $storage->expects(self::never())->method('record');
 
         $subject = $this->makeSubject($storage, configOverrides: ['botHandling' => 'exclude']);
 
@@ -104,9 +102,10 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
         $captured = null;
         $storage = $this->createMock(DatabaseStorage::class);
         $storage->expects(self::once())
-            ->method('add')
-            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): void {
+            ->method('record')
+            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): bool {
                 $captured = $entry;
+                return true;
             });
 
         $subject = $this->makeSubject($storage, configOverrides: ['botHandling' => 'classify']);
@@ -128,7 +127,29 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
     public function backendUserRequestIsNotStored(): void
     {
         $storage = $this->createMock(DatabaseStorage::class);
-        $storage->expects(self::never())->method('add');
+        $storage->expects(self::never())->method('record');
+
+        $backendUser = new BackendUserAuthentication();
+        $backendUser->user = ['uid' => 1];
+        $context = new Context();
+        $context->setAspect('backend.user', new UserAspect($backendUser));
+
+        $subject = $this->makeSubject($storage, context: $context);
+
+        $handler = $this->createMock(RequestHandlerInterface::class);
+        $handler->method('handle')->willReturn(new Response('php://temp', 404));
+
+        $request = (new ServerRequest('https://example.com/missing'))
+            ->withHeader('User-Agent', 'Mozilla/5.0 Chrome/120');
+
+        $subject->process($request, $handler);
+    }
+
+    #[Test]
+    public function staleBackendUserCookieDoesNotPreventRecording(): void
+    {
+        $storage = $this->createMock(DatabaseStorage::class);
+        $storage->expects(self::once())->method('record')->willReturn(true);
 
         $subject = $this->makeSubject($storage);
 
@@ -137,7 +158,7 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
 
         $request = (new ServerRequest('https://example.com/missing'))
             ->withHeader('User-Agent', 'Mozilla/5.0 Chrome/120')
-            ->withCookieParams(['be_typo_user' => 'abc123']);
+            ->withCookieParams(['be_typo_user' => 'expired-session']);
 
         $subject->process($request, $handler);
     }
@@ -148,9 +169,10 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
         $captured = null;
         $storage = $this->createMock(DatabaseStorage::class);
         $storage->expects(self::once())
-            ->method('add')
-            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): void {
+            ->method('record')
+            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): bool {
                 $captured = $entry;
+                return true;
             });
 
         $subject = $this->makeSubject($storage);
@@ -170,10 +192,22 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
     }
 
     #[Test]
+    public function aRequestOutsideEverySiteIsStoredWithoutSite(): void
+    {
+        $entry = $this->captureEntry(
+            (new ServerRequest('https://unknown.example/missing'))
+                ->withHeader('User-Agent', 'Mozilla/5.0')
+                ->withAttribute('site', new NullSite())
+        );
+
+        self::assertSame('', $entry->siteIdentifier);
+    }
+
+    #[Test]
     public function valid404RequestDispatchesEvent(): void
     {
         $storage = $this->createMock(DatabaseStorage::class);
-        $storage->method('add');
+        $storage->method('record')->willReturn(true);
 
         $dispatcher = $this->createMock(EventDispatcherInterface::class);
         $dispatcher->expects(self::once())
@@ -197,9 +231,10 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
         $captured = null;
         $storage = $this->createMock(DatabaseStorage::class);
         $storage->expects(self::once())
-            ->method('add')
-            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): void {
+            ->method('record')
+            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): bool {
                 $captured = $entry;
+                return true;
             });
 
         $subject = $this->makeSubject($storage);
@@ -222,9 +257,10 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
         $captured = null;
         $storage = $this->createMock(DatabaseStorage::class);
         $storage->expects(self::once())
-            ->method('add')
-            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): void {
+            ->method('record')
+            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): bool {
                 $captured = $entry;
+                return true;
             });
 
         $subject = $this->makeSubject($storage);
@@ -246,9 +282,10 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
         $captured = null;
         $storage = $this->createMock(DatabaseStorage::class);
         $storage->expects(self::once())
-            ->method('add')
-            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): void {
+            ->method('record')
+            ->willReturnCallback(function (NotFoundEntry $entry) use (&$captured): bool {
                 $captured = $entry;
+                return true;
             });
 
         $handler = $this->createMock(RequestHandlerInterface::class);
@@ -317,5 +354,73 @@ final class CaptureNotFoundMiddlewareTest extends TestCase
         );
 
         self::assertSame('https://example.com/search?q=test', $entry->referrer);
+    }
+
+    #[Test]
+    public function eventIsNotDispatchedWhenHitIsAddedToExistingRow(): void
+    {
+        $storage = $this->createMock(DatabaseStorage::class);
+        $storage->expects(self::once())->method('record')->willReturn(false);
+
+        $dispatcher = $this->createMock(EventDispatcherInterface::class);
+        $dispatcher->expects(self::never())->method('dispatch');
+
+        $handler = $this->createMock(RequestHandlerInterface::class);
+        $handler->method('handle')->willReturn(new Response('php://temp', 404));
+
+        $this->makeSubject($storage, $dispatcher)->process(
+            (new ServerRequest('https://example.com/missing'))->withHeader('User-Agent', 'Mozilla/5.0 Chrome/120'),
+            $handler
+        );
+    }
+
+    #[Test]
+    public function aggregationWindowIsPassedToStorage(): void
+    {
+        $storage = $this->createMock(DatabaseStorage::class);
+        $storage->expects(self::once())
+            ->method('record')
+            ->with(self::isInstanceOf(NotFoundEntry::class), 120)
+            ->willReturn(true);
+
+        $handler = $this->createMock(RequestHandlerInterface::class);
+        $handler->method('handle')->willReturn(new Response('php://temp', 404));
+
+        $this->makeSubject($storage, configOverrides: ['rateLimitSeconds' => '120'])->process(
+            (new ServerRequest('https://example.com/missing'))->withHeader('User-Agent', 'Mozilla/5.0 Chrome/120'),
+            $handler
+        );
+    }
+
+    #[Test]
+    public function databaseErrorDoesNotBreakTheResponse(): void
+    {
+        $storage = $this->createMock(DatabaseStorage::class);
+        $storage->method('record')->willThrowException(new \Doctrine\DBAL\Exception\InvalidArgumentException('broken'));
+
+        $handler = $this->createMock(RequestHandlerInterface::class);
+        $handler->method('handle')->willReturn(new Response('php://temp', 404));
+
+        $response = $this->makeSubject($storage)->process(
+            (new ServerRequest('https://example.com/missing'))->withHeader('User-Agent', 'Mozilla/5.0 Chrome/120'),
+            $handler
+        );
+
+        self::assertSame(404, $response->getStatusCode());
+    }
+
+    #[Test]
+    public function overlongValuesAreTruncatedToColumnLength(): void
+    {
+        $entry = $this->captureEntry(
+            (new ServerRequest('https://example.com/' . str_repeat('a', 3000)))
+                ->withHeader('User-Agent', str_repeat('b', 1000))
+                ->withHeader('Referer', 'https://example.org/' . str_repeat('c', 3000)),
+            ['storeUserAgent' => '1'],
+        );
+
+        self::assertSame(2048, mb_strlen($entry->url));
+        self::assertSame(2048, mb_strlen($entry->referrer));
+        self::assertSame(512, mb_strlen($entry->userAgent));
     }
 }

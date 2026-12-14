@@ -1,4 +1,10 @@
 parameters:
-    level: 5
+    level: 8
     paths:
         - ../../Classes
+    ignoreErrors:
+        # The method exists in TYPO3 v14 only; the check is needed for v13.
+        -
+            identifier: function.alreadyNarrowedType
+            path: ../../Classes/Controller/NotFoundLogController.php
+            reportUnmatched: false

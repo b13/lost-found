@@ -7,97 +7,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] — Unreleased
+
+First release. Supports TYPO3 v13.4 and v14 on PHP 8.2 or later.
+
 ### Added
 
-- **Extension Configuration** (`ext_conf_template.txt`) for retention, rate
-  limiting, query-parameter stripping, bot patterns, bot handling, dashboard
-  widget threshold and timeframe, and ignored-entry cleanup behavior. All
-  previously hardcoded values are now configurable.
-- **Dashboard Widget** (`Top404UrlsWidget`) showing the top 10 404 URLs above
-  a configurable threshold for a configurable time window (24h or 7d). Bots
-  and ignored entries are excluded.
-- **Scheduler Task** (`CleanUpNotFoundEntriesTask`) for periodic cleanup;
-  reuses the existing CLI cleanup logic via a new `CleanupService`.
-- **URL normalization service** (`UrlNormalizer`) that strips configurable
-  tracking query parameters (UTM, gclid, fbclid by default) and sorts
-  remaining parameters alphabetically before storage. Replaces the previous
-  blunt "strip all query parameters" behavior.
-- **Bot classify mode** (`botHandling = classify`): bot traffic is now
-  recorded with an `is_bot` flag instead of being silently dropped. The
-  legacy `exclude` mode remains available via configuration.
-- **Min-hits filter** in the backend module — narrow the list to URLs with
-  at least N hits.
-- **Traffic-type filter** in the backend module — show humans only, bots
-  only, or all traffic.
-- New columns `is_bot` and `user_agent_category` on
-  `tx_lostfound_entry` (TYPO3 Doctrine schema migrator picks them up
-  via `extension:setup` or Install Tool → Analyze database).
-- New module group `link_management` registered in v13 (and merged with
-  the v14 core registration). The Lost & Found module now lives under
-  Link Management instead of Site.
-- Tests for the new services, plus extended coverage for the existing
-  middleware and command (now 70+ tests across unit and functional).
+- **404 capture without frontend changes.** A PSR-15 middleware records every
+  404 response of the frontend with URL, referrer, site, and a bot/human
+  classification. Requests of logged-in backend users are left out, and a
+  database error while recording never turns the 404 page into an error
+  page.
+- **Every hit is counted in few rows.** Hits on the same URL, site, referrer,
+  traffic type, and stored user agent within the aggregation window
+  (`rateLimitSeconds`, 60 seconds by default) share one row with a hit
+  counter. Hits on an ignored URL are added to its ignored rows, so a URL
+  under constant bot traffic does not fill the table.
+- **URL normalization.** Tracking parameters (UTM, `gclid`, `fbclid` by
+  default, configurable) are stripped and the remaining query parameters are
+  sorted, so variants of one broken URL count together.
+- **Bot detection.** Requests are classified by user-agent patterns. With
+  `botHandling = classify` bot hits are stored with a flag, with `exclude`
+  they are dropped. The built-in list covers crawlers and tools such as curl,
+  wget, Lighthouse, and python-requests, and can be replaced with your own
+  patterns.
+- **Backend module** under *Link Management* with a list of broken URLs per
+  site, sorting, pagination, and filters for site (including entries
+  without site), period or date range, referrer, minimum hits, and traffic
+  type. A URL with several referrers opens a breakdown by referrer.
+- **Ignore, restore, and delete** act on the selected URLs on their sites.
+  An ignored URL stays out of the list and the widget until it is restored.
+  *Delete all* removes the open and ignored entries of the selected site, or
+  of all sites the user can access.
+- **CSV export** of the filtered list.
+- **Dashboard widget** with the top 10 broken URLs above a configurable
+  number of hits within the last 24 hours or 7 days. Bot traffic and ignored
+  entries are left out. Requires `typo3/cms-dashboard`.
+- **Cleanup** of entries older than `retentionDays` (30 by default) via the
+  console command `lost-found:cleanup` or a scheduler task, which requires
+  `typo3/cms-scheduler`. Ignored entries are kept unless
+  `cleanupIgnoredEntries` is enabled.
+- **PSR-14 event** `NotFoundCapturedEvent`, dispatched when a 404 creates a
+  new open row, for notifications or other integrations.
+- **Extension configuration** for retention, aggregation window, stripped
+  query parameters, bot handling and patterns, privacy, the dashboard
+  widget, and the cleanup of ignored entries.
 
-### Changed
+### Security
 
-- **Renamed to Lost & Found.** The package is now `b13/lost-found`, the
-  extension key `lost_found`, the PHP namespace `B13\LostFound`, the table
-  `tx_lostfound_entry`, and the CLI command `lost-found:cleanup`. Anyone who
-  installed a development version of `b13/link-monitor` needs to switch the
-  package, run the database schema update, re-grant module access to editor
-  groups, and re-add the scheduler task and the dashboard widget. Entries in
-  the old table are not migrated.
-- **The raw user agent is no longer stored by default.** The bot/human
-  classification in `is_bot` and `user_agent_category` is all the module
-  needs, so `user_agent` stays empty unless `storeUserAgent` is enabled.
-  Rows recorded before the update keep their value until the retention
-  cleanup removes them.
-- **The referrer is stored without query string and fragment by default.**
-  Only scheme, host, and path are kept, because query strings can carry
-  search terms or session data. Enable `storeFullReferrer` to keep the full
-  value.
-- Default retention period reduced from 90 to 30 days.
-- `BotDetector` patterns are now read from extension configuration; the
-  hardcoded list serves as a fallback when no patterns are configured.
-- `DatabaseStorage::deleteOlderThan()` accepts an `includeIgnored` flag
-  to optionally skip ignored entries during cleanup.
-- The CLI command `lost-found:cleanup` defaults its retention from
-  extension configuration when `--retention-days` is not given.
-
-### Fixed
-
-- **The icons no longer change the colors of other backend icons.** The
-  icons carried their colors in `<style>` blocks with generic class names.
-  The backend renders icons inline in several places, such as the module
-  menu, so these rules applied to other inlined icons as well. The colors
-  are now presentation attributes, and the icons look the same as before.
+- **Editors only see their own sites.** The module, its actions, the CSV
+  export, and the dashboard widget are limited to sites whose root page lies
+  inside the editor's web mounts. Entries without a site are visible to
+  administrators only.
+- **Privacy by default.** The raw user agent is not stored unless
+  `storeUserAgent` is enabled, and the referrer is stored without query
+  string and fragment unless `storeFullReferrer` is enabled.
+- **The CSV export neutralizes spreadsheet formulas.** Values that start
+  with `=`, `+`, `-`, `@`, a tab, or a carriage return are prefixed with an
+  apostrophe.
+- **The module only redirects back into itself** after an action. Other
+  return URLs are ignored.
 
 ### Documentation
 
 - **Documentation chapters** for installation, the backend module, the
   dashboard widget, cleanup, configuration, privacy, and events in
   `Documentation/`.
-- **README** no longer refers to a commercial edition and describes the new
-  privacy defaults.
-
-### Soft dependencies
-
-- `typo3/cms-scheduler` (suggested) — required for the cleanup task.
-- `typo3/cms-dashboard` (suggested) — required for the dashboard widget.
-
-## [0.1.0] — 2026-04-13
-
-Initial alpha release.
-
-- PSR-15 middleware (`CaptureNotFoundMiddleware`) capturing 404 responses.
-- `tx_lostfound_entry` schema with URL, referrer, user agent,
-  site identifier, status.
-- Backend module with paginated list view, filters (site, period,
-  referrer, URL), sorting, ignore/restore actions, bulk delete, CSV export,
-  and grouped-by-referrer drill-down.
-- Bot detection via hardcoded user-agent substring list.
-- 60-second cache-backed rate limit per URL+site combination.
-- CLI command `lost-found:cleanup` with `--retention-days` and
-  `--dry-run` options.
-- PSR-14 event `NotFoundCapturedEvent` dispatched after capture.
-- 46 unit + 14 functional tests.

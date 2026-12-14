@@ -5,7 +5,7 @@ in the widget picker of any dashboard.
 
 It lists the ten most requested 404 URLs of the configured time window that
 reach a minimum number of hits. Bot traffic and ignored entries are left out.
-Each row links into the backend module.
+A link below the list opens the backend module.
 
 | Setting | Default | Meaning |
 |---|---|---|

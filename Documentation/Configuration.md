@@ -8,10 +8,10 @@ All settings live in the extension configuration:
 | Setting | Default | Description |
 |---|---|---|
 | `retentionDays` | `30` | Days to keep entries before the cleanup deletes them |
-| `rateLimitSeconds` | `60` | Minimum interval between two stored hits for the same URL and site |
+| `rateLimitSeconds` | `60` | Aggregation window: hits on the same URL, site, referrer, traffic type and stored user agent within it share one database row |
 | `stripQueryParameters` | `utm_source,utm_medium,utm_campaign,utm_term,utm_content,gclid,fbclid` | Query parameters removed before storage |
 | `botHandling` | `classify` | `classify` stores bot hits with a flag, `exclude` drops them |
-| `botPatterns` | built-in list | Newline-separated user-agent substrings that mark a request as bot traffic |
+| `botPatterns` | empty (built-in list) | User-agent substrings that mark a request as bot traffic, one per line. Empty uses the built-in list, your own patterns replace it |
 
 ## Privacy
 
@@ -48,15 +48,37 @@ together:
 
 A request counts as bot traffic when its user agent contains one of the
 `botPatterns` (case-insensitive), or when it sends no user agent at all. The
-built-in list covers common search engine crawlers, monitoring services, and
-HTTP libraries. Bot traffic changes faster than releases do; extend the list
-when you see crawlers among the human hits.
+built-in list, used while `botPatterns` is empty, covers common search engine
+crawlers, monitoring services, and HTTP libraries: `bot`, `crawl`, `spider`,
+`slurp`, `mediapartners`, `fetcher`, `lighthouse`, `pingdom`, `monitor`,
+`checker`, `wget`, `curl`, `scrapy`, `python-requests`, `go-http-client`,
+`facebookexternalhit`, `twitterbot`, `linkedinbot`.
 
-## Rate Limit
+Your own patterns replace the built-in list rather than extend it. To add a
+crawler, copy the list above into the field and append your pattern.
 
-Within `rateLimitSeconds`, repeated hits on the same URL and site are not
-stored. This protects the database during 404 spikes, for example when a bot
-scans hundreds of paths. The limit uses the `lost_found_rate_limit` cache,
-which runs on the file cache backend by default. On setups with several web
-servers, move it to a shared backend such as Redis, otherwise each server
-counts on its own.
+## Aggregation Window
+
+Every hit is counted. To keep the table small during 404 spikes, hits on the
+same URL, site, referrer, traffic type, and stored user agent within
+`rateLimitSeconds` are
+added to one database row instead of creating a row each: the first hit
+inserts the row, every further hit in the window increments its hit counter.
+After the window, the next hit starts a new row.
+
+As a consequence, "first seen" and "last seen" are accurate to the length of
+the window. With `storeUserAgent` enabled, each user agent gets its own row.
+Set the window to `0` to store one row per hit.
+
+Hits on a URL that is ignored on its site are added to its latest ignored row
+with the same referrer, traffic type and user agent, whatever the window. The
+row then shows the time of the last hit. An ignored URL therefore does not add
+rows, however often it is requested.
+
+Whether two URLs count as the same depends on the database. SQLite and
+PostgreSQL compare them case-sensitively. MariaDB and MySQL with their usual
+case-insensitive collation treat `/Foo` and `/foo` as one URL: hits share a
+row, and ignoring or deleting one affects both.
+
+The extension uses no cache for this, so it works the same on setups with
+several web servers.

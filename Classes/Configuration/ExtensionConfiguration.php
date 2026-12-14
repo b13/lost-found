@@ -73,7 +73,10 @@ final class ExtensionConfiguration
     {
         $raw = (string)$this->get('botPatterns', '');
         $patterns = $this->splitList($raw, "\n");
-        return $patterns !== [] ? $patterns : self::DEFAULT_BOT_PATTERNS;
+        if ($patterns === []) {
+            return self::DEFAULT_BOT_PATTERNS;
+        }
+        return $patterns;
     }
 
     public function getBotHandling(): string
@@ -133,6 +136,8 @@ final class ExtensionConfiguration
 
     /**
      * Splits a delimited list, trims whitespace, and filters empty entries.
+     *
+     * @param non-empty-string $delimiter
      * @return list<string>
      */
     private function splitList(string $raw, string $delimiter): array

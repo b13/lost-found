@@ -1,0 +1,5 @@
+"pages"
+,"uid","pid","title","slug","doktype","perms_everybody","perms_userid","perms_groupid","perms_user","perms_group"
+,1,0,"Root","/",1,31,1,0,31,0
+,2,1,"Existing","/existing",1,31,1,0,31,0
+,10,0,"Other root","/",1,31,1,0,31,0

@@ -44,6 +44,9 @@
             <trans-unit id="filter.allSites">
                 <source>All sites</source>
             </trans-unit>
+            <trans-unit id="filter.withoutSite">
+                <source>Without site</source>
+            </trans-unit>
             <trans-unit id="filter.referrerPlaceholder">
                 <source>e.g. example.com</source>
             </trans-unit>
@@ -93,7 +96,7 @@
                 <source>Delete all</source>
             </trans-unit>
             <trans-unit id="action.deleteAll.confirm">
-                <source>Delete all entries? This cannot be undone.</source>
+                <source>Delete all open and ignored entries of the selected site, or of all accessible sites if none is selected? The other filters do not apply. Ignored URLs come back with their next hit. This cannot be undone.</source>
             </trans-unit>
             <trans-unit id="action.deleteSelected">
                 <source>Delete selected</source>

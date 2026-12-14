@@ -33,13 +33,3 @@ limited time and lower `retentionDays` while they are on.
 
 Entries are deleted after `retentionDays` (default 30) by the scheduled
 [cleanup](Cleanup.md). Make sure it actually runs.
-
-## Upgrading From 0.1.0
-
-Version 0.1.0 stored the full user agent and referrer. Rows recorded before
-the update keep these values until the cleanup removes them. To clear them
-right away:
-
-```sql
-UPDATE tx_lostfound_entry SET user_agent = '';
-```

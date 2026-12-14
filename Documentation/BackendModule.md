@@ -21,7 +21,7 @@ Rows are grouped by URL. Query strings are normalized before storage, so
 
 | Filter | Effect |
 |---|---|
-| Site | Limit to one site of the installation |
+| Site | Limit to one site of the installation, or to entries of requests that matched no site (*Without site*, administrators only) |
 | Period | Last 24 hours, 7 days, 30 days, or a custom range |
 | URL | Substring match on the URL |
 | Referrer | Substring match on the referrer |
@@ -44,16 +44,22 @@ Referrers are stored as scheme, host, and path only. See
 
 | Action | What it does |
 |---|---|
-| Ignore | Hides the URL from the list and the widget, keeps its history |
+| Ignore | Hides the URL on its site from the list and the widget, keeps its history. New hits on it are stored as ignored |
 | Restore | Brings an ignored URL back |
-| Delete | Removes the selected URLs and all their hits |
+| Delete | Removes the selected URLs and all their hits on their site |
 | Export CSV | Downloads the current filtered list, semicolon-separated |
 
 Ignored entries survive the regular cleanup unless `cleanupIgnoredEntries` is
-enabled, so they serve as a record of what was triaged.
+enabled, so they serve as a record of what was triaged. New hits on an ignored
+URL are added to its existing ignored rows, so the table does not grow with
+them.
 
 ## Access
 
 The module is registered with `access: user`: administrators always see it,
-everybody else needs it granted in their backend user group. There is no
-restriction per site or page tree—whoever has the module sees all sites.
+everybody else needs it granted in their backend user group.
+
+Editors see, change, delete, and export only the entries of sites whose root
+page lies inside one of their web mounts (DB mounts). Entries that were
+recorded without a site are visible to administrators only. The same applies
+to the dashboard widget.

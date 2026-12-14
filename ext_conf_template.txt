@@ -1,7 +1,7 @@
 # cat=basic//10; type=int+; label=Retention days: Number of days to keep 404 entries before scheduled cleanup deletes them.
 retentionDays = 30
 
-# cat=basic//20; type=int+; label=Rate limit (seconds): Minimum interval between full INSERTs for the same URL. Subsequent hits within the window are silently dropped to protect database performance during 404 spikes.
+# cat=basic//20; type=int+; label=Aggregation window (seconds): Hits on the same URL with the same site, referrer, traffic type and stored user agent within this window are counted in one database row instead of one row each. Every hit is counted. The window only limits the number of rows during 404 spikes.
 rateLimitSeconds = 60
 
 # cat=basic//30; type=string; label=Strip query parameters: Comma-separated list of query parameter names to strip during URL normalization. UTM parameters are stripped by default so /page?utm_source=x and /page?utm_source=y count as the same broken URL.
@@ -10,30 +10,13 @@ stripQueryParameters = utm_source,utm_medium,utm_campaign,utm_term,utm_content,g
 # cat=basic//40; type=options[Classify (record bot traffic separately)=classify, Exclude (do not record bot traffic at all)=exclude]; label=Bot handling: How to handle requests from known bots.
 botHandling = classify
 
-# cat=basic//50; type=text; label=Bot user-agent patterns: Newline-separated list of substrings (case-insensitive) used to classify a request as bot traffic. Empty entries are ignored.
-botPatterns = bot
-crawl
-spider
-slurp
-mediapartners
-fetcher
-lighthouse
-pingdom
-monitor
-checker
-wget
-curl
-scrapy
-python-requests
-go-http-client
-facebookexternalhit
-twitterbot
-linkedinbot
+# cat=basic//50; type=text; label=Bot user-agent patterns: Leave empty to use the built-in list of common crawlers, monitoring services and HTTP libraries. Your own patterns, one per line, replace the built-in list. A request counts as bot traffic if its user agent contains one of the patterns (case-insensitive).
+botPatterns =
 
-# cat=privacy//10; type=boolean; label=Store raw user agent: Persist the full User-Agent header of each 404 hit. Off by default; only the bot/human classification is stored. Enable temporarily for debugging and keep the retention period short.
+# cat=privacy//10; type=boolean; label=Store raw user agent: Persist the full User-Agent header of each 404 hit. Off by default. Only the bot/human classification is stored. Enable temporarily for debugging and keep the retention period short.
 storeUserAgent = 0
 
-# cat=privacy//20; type=boolean; label=Store full referrer: Persist the referrer including query string and fragment. Off by default; only scheme, host and path are stored, because query strings can contain search terms or session data.
+# cat=privacy//20; type=boolean; label=Store full referrer: Persist the referrer including query string and fragment. Off by default. Only scheme, host and path are stored, because query strings can contain search terms or session data.
 storeFullReferrer = 0
 
 # cat=dashboard//10; type=int+; label=Dashboard widget threshold: Minimum hit count for a URL to appear in the "Top 404 URLs" dashboard widget.

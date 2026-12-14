@@ -58,7 +58,10 @@
   "extra": {
     "typo3/cms": {
       "extension-key": "lost_found",
-      "version": "0.1.0",
+      "version": "1.0.0",
+      "Package": {
+        "providesPackages": {}
+      },
       "web-dir": ".Build/Web",
       "app-dir": ".Build"
     }

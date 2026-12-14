@@ -46,7 +46,9 @@ Worth knowing when you assess the impact of a finding:
   are never stored.
 - **Requests from logged-in backend users are not recorded.**
 - **The backend module requires module access**, including its actions
-  (ignore, restore, delete, CSV export).
+  (ignore, restore, delete, CSV export). Editors only see and change entries
+  of sites whose root page lies inside their web mounts; entries without a
+  site are visible to administrators only.
 
 ## Scope
 

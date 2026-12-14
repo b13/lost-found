@@ -25,8 +25,9 @@ Administrators see the **Lost & Found** module under **Link Management**
 right away. For everybody else, add the module to the backend user group:
 *Backend Users → Backend User Groups → Access Lists → Modules → Lost & Found*.
 
-Anyone with access sees the 404 data of all sites and can ignore, restore,
-delete, and export entries.
+Editors see the 404 data of the sites whose root page is inside their web
+mounts and can ignore, restore, delete, and export those entries.
+Administrators see all sites.
 
 ## 4. Schedule the Cleanup
 
@@ -48,8 +49,7 @@ See [Cleanup](Cleanup.md) for the options.
 2. Open a URL on your site that does not exist, e.g. `/lost-found-test`.
 3. Log in again and open **Link Management → Lost & Found**.
 
-The URL appears with one hit. Requesting it again within 60 seconds does not
-increase the count—that is the rate limit at work, not an error.
+The URL appears with one hit. Request it again and the count goes up.
 
 ## Optional System Extensions
 
