@@ -1,0 +1,86 @@
+name: publish
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish new version to TER
+    runs-on: ubuntu-latest
+    env:
+      TYPO3_EXTENSION_KEY: lost_found
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Check tag
+        run: |
+          if ! [[ "${GITHUB_REF_NAME}" =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]; then
+            echo "Tag ${GITHUB_REF_NAME} is not a stable version, nothing to publish."
+            exit 1
+          fi
+
+      - name: Check that the tag matches the extension version
+        run: |
+          emconf=$(php -r '$_EXTKEY = getenv("TYPO3_EXTENSION_KEY"); include "ext_emconf.php"; echo $EM_CONF[$_EXTKEY]["version"];')
+          composer=$(jq -r '.extra."typo3/cms".version // empty' composer.json)
+          for found in "${emconf}" "${composer}"; do
+            if [[ "${found}" != "${GITHUB_REF_NAME}" ]]; then
+              echo "Tag ${GITHUB_REF_NAME} does not match version ${found} in ext_emconf.php or composer.json."
+              exit 1
+            fi
+          done
+
+      - name: Get version and comment
+        id: release
+        run: |
+          version="${GITHUB_REF_NAME}"
+          git fetch --tags --force
+          comment=""
+          if [[ "$(git cat-file -t "refs/tags/${version}")" == "tag" ]]; then
+            # Subject and body only: %(contents) would include the signature of a signed tag.
+            comment=$(git for-each-ref --format='%(contents:subject)%0a%0a%(contents:body)' "refs/tags/${version}")
+          fi
+          if [[ -z "${comment//[[:space:]]/}" ]]; then
+            comment="Released version ${version} of ${TYPO3_EXTENSION_KEY}"
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "comment<<${delimiter}"
+            echo "${comment}"
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: 8.3
+          extensions: intl, mbstring, json, zip, curl
+          tools: composer
+
+      - name: Install tailor
+        run: composer global require typo3/tailor:2.1.0 --prefer-dist --no-progress
+
+      - name: Publish to TER
+        env:
+          TYPO3_API_TOKEN: ${{ secrets.TYPO3_API_TOKEN }}
+          VERSION: ${{ steps.release.outputs.version }}
+          COMMENT: ${{ steps.release.outputs.comment }}
+        run: php ~/.composer/vendor/bin/tailor ter:publish --comment "${COMMENT}" "${VERSION}"
+
+      - name: Update TER links
+        env:
+          TYPO3_API_TOKEN: ${{ secrets.TYPO3_API_TOKEN }}
+        run: |
+          php ~/.composer/vendor/bin/tailor ter:update \
+            --composer "$(jq -r .name composer.json)" \
+            --manual "https://b13.com/typo3-extensions/lost-found/documentation?utm_source=ter&utm_medium=referral&utm_campaign=lost-found" \
+            --repository "$(jq -r .support.source composer.json)" \
+            --issues "$(jq -r .support.issues composer.json)"

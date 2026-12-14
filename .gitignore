@@ -1,5 +1,10 @@
 .Build/
 vendor/
 var/
+packages/
 composer.lock
 .phpunit.result.cache
+.php-cs-fixer.cache
+.idea/
+.DS_Store
+/.claude/

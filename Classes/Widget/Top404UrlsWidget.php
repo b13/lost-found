@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /*
@@ -13,12 +14,12 @@ namespace B13\LostFound\Widget;
 
 use B13\LostFound\Configuration\ExtensionConfiguration;
 use B13\LostFound\Repository\NotFoundRepository;
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Dashboard\Widgets\RequestAwareWidgetInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetInterface;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * Dashboard widget showing the top 404 URLs above a configurable threshold.
