@@ -10,7 +10,8 @@ Lost & Found is built to record what is broken, not who ran into it.
 | `referrer` | Scheme, host, and path of the referring page—no query string, no fragment |
 | `site_identifier` | The TYPO3 site the request belonged to |
 | `is_bot`, `user_agent_category` | Bot or human, derived from the user agent at request time |
-| `tstamp` | Time of the hit |
+| `tstamp` | Time of the first hit counted in the row. A row of an ignored URL moves to the time of its latest hit |
+| `hits` | Number of hits counted in the row |
 | `status` | Open or ignored |
 
 ## What Is Not Stored

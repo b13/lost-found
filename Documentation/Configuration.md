@@ -1,7 +1,10 @@
 # Configuration
 
 All settings live in the extension configuration:
-*Admin Tools → Settings → Extension Configuration → lost_found*.
+*Admin Tools → Settings* in TYPO3 v13 or *System → Settings* in TYPO3 v14,
+then *Extension Configuration → lost_found*.
+
+![The extension configuration of lost_found in the Settings module, with the tabs basic, privacy, dashboard and cleanup; the basic tab shows retention days, the aggregation window, the query parameters to strip, the bot handling and the bot user-agent patterns.](Images/extension-configuration.png)
 
 ## General
 

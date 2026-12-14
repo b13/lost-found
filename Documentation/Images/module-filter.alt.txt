@@ -1,0 +1,1 @@
+The module filtered to the site "main", the last 7 days and human traffic only: bot requests such as wp-login.php and the URLs of the shop site are left out.

@@ -1,5 +1,8 @@
 # Lost & Found for TYPO3
 
+> **Full documentation with screenshots and changelog:**
+> [b13.com/typo3-extensions/lost-found/documentation](https://b13.com/typo3-extensions/lost-found/documentation?utm_source=readme&utm_medium=referral&utm_campaign=lost-found)
+
 Track, analyze, and manage 404 errors across your TYPO3 websites.
 
 A PSR-15 middleware captures every 404 response and stores it with URL,
@@ -8,8 +11,13 @@ required.
 Editors can review, filter, and clean up errors directly in the backend,
 and a dashboard widget surfaces the most impactful broken links at a glance.
 
-Full documentation lives in [Documentation/](Documentation/Index.md), release
-notes in [CHANGELOG.md](CHANGELOG.md).
+![The Lost & Found module with filters and the list of broken URLs](https://raw.githubusercontent.com/b13/lost-found/main/Documentation/Images/module-list.png)
+
+## Documentation
+
+Read it [on b13.com](https://b13.com/typo3-extensions/lost-found/documentation?utm_source=readme&utm_medium=referral&utm_campaign=lost-found) with screenshots and changelog,
+or start at [Documentation/Index.md](Documentation/Index.md) in this repository.
+Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Requirements
 
@@ -95,8 +103,9 @@ vendor/bin/typo3 lost-found:cleanup
 
 ## Configuration
 
-All settings are managed through TYPO3's Extension Configuration (Settings →
-Extension Configuration → lost_found):
+All settings are managed through TYPO3's Extension Configuration: *Admin
+Tools → Settings* in TYPO3 v13 or *System → Settings* in TYPO3 v14, then
+*Extension Configuration → lost_found*.
 
 | Setting | Default | Description |
 |---|---|---|
@@ -178,6 +187,17 @@ only temporarily and keep `retentionDays` short while they are on.
 The default 30-day retention plus the scheduled cleanup task keep storage
 minimal; tighten `retentionDays` further if your privacy policy requires it.
 
+## Related Extensions
+
+- **[View Tracker](https://github.com/b13/view-tracker)**—counts page views with a
+  cache-safe tracking pixel. Where Lost & Found shows the requests that went
+  nowhere, View Tracker shows which pages visitors actually read.
+
+## Security
+
+Please report security issues to security@b13.com, not to the public issue
+tracker. [SECURITY.md](SECURITY.md) describes the process.
+
 ## License
 
 GPL-2.0-or-later — see the [LICENSE](LICENSE) file for details.
@@ -187,7 +207,8 @@ GPL-2.0-or-later — see the [LICENSE](LICENSE) file for details.
 Lost & Found was created by David Steeb and is maintained by
 [b13 GmbH](https://b13.com/?utm_source=readme&utm_medium=referral&utm_campaign=lost-found), Stuttgart, Germany.
 
-[Find more TYPO3 extensions we have developed](https://b13.com/typo3-extensions?utm_source=readme&utm_medium=referral&utm_campaign=lost-found)
+[Read the Lost & Found documentation on b13.com](https://b13.com/typo3-extensions/lost-found/documentation?utm_source=readme&utm_medium=referral&utm_campaign=lost-found) or
+[find more TYPO3 extensions we have developed](https://b13.com/typo3-extensions?utm_source=readme&utm_medium=referral&utm_campaign=lost-found)
 that help us deliver value in client projects. As part of our work, we focus on
 testing and best practices to ensure long-term performance, reliability, and
 results in all our code.

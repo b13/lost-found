@@ -3,6 +3,8 @@
 With `typo3/cms-dashboard` installed, the widget **Top 404 URLs** is available
 in the widget picker of any dashboard.
 
+![The dashboard widget "Top 404 URLs": the most requested broken URLs of the last 7 days by human visitors, each with its site, hit count and when it was last seen.](Images/dashboard-widget.png)
+
 It lists the ten most requested 404 URLs of the configured time window that
 reach a minimum number of hits. Bot traffic and ignored entries are left out.
 A link below the list opens the backend module.
