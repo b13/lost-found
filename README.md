@@ -1,6 +1,6 @@
 # Lost & Found for TYPO3
 
-> 📖 **Full documentation with screenshots and changelog:**
+> **Full documentation with screenshots and changelog:**
 > [b13.com/typo3-extensions/lost-found/documentation](https://b13.com/typo3-extensions/lost-found/documentation?utm_source=readme&utm_medium=referral&utm_campaign=lost-found)
 
 Track, analyze, and manage 404 errors across your TYPO3 websites.
