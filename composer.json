@@ -62,7 +62,6 @@
       "Package": {
         "providesPackages": {}
       },
-      "cms-package-dir": "{$vendor-dir}/typo3/cms",
       "web-dir": ".Build/Web",
       "app-dir": ".Build"
     }
