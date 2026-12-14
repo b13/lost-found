@@ -60,7 +60,7 @@ Features:
 - Filter by site, period (24h / 7d / 30d / custom), referrer, minimum hits,
   and traffic type (humans only / bots only / all)
 - Sort by hit count, last seen, first seen, URL, or site
-- Drill down into the referrer breakdown for any URL
+- Drill down into the referrer breakdown of a URL with several referrers
 - Mark URLs as ignored, restore them, or bulk-delete
 - CSV export of the current filtered list
 - Toggle to view ignored entries
