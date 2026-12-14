@@ -59,7 +59,6 @@
     "typo3/cms": {
       "extension-key": "lost_found",
       "version": "0.1.0",
-      "cms-package-dir": "{$vendor-dir}/typo3/cms",
       "web-dir": ".Build/Web",
       "app-dir": ".Build"
     }
