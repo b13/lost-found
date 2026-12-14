@@ -1,4 +1,5 @@
 <?php
+
 return [
     'frontend' => [
         'b13/lost-found/capture-not-found' => [
