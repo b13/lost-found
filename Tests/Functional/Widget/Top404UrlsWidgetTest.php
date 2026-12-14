@@ -72,6 +72,15 @@ final class Top404UrlsWidgetTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function widgetIsRegisteredWithTheDashboard(): void
+    {
+        $widgets = $this->get(\TYPO3\CMS\Dashboard\WidgetRegistry::class)->getAllWidgets();
+
+        self::assertArrayHasKey('lostfound_top404', $widgets);
+        self::assertSame(Top404UrlsWidget::class, $widgets['lostfound_top404']->getServiceName());
+    }
+
+    #[Test]
     public function widgetListsUrlsAboveTheThreshold(): void
     {
         $html = $this->render();
