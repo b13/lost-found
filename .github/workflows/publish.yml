@@ -39,14 +39,12 @@ jobs:
 
       - name: Get version and comment
         id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME}"
-          git fetch --tags --force
-          comment=""
-          if [[ "$(git cat-file -t "refs/tags/${version}")" == "tag" ]]; then
-            # Subject and body only: %(contents) would include the signature of a signed tag.
-            comment=$(git for-each-ref --format='%(contents:subject)%0a%0a%(contents:body)' "refs/tags/${version}")
-          fi
+          # The TER comment is the body of the GitHub release for this tag.
+          comment=$(gh release view "${version}" --repo "${GITHUB_REPOSITORY}" --json body --jq .body 2>/dev/null | tr -d '\r' || true)
           if [[ -z "${comment//[[:space:]]/}" ]]; then
             comment="Released version ${version} of ${TYPO3_EXTENSION_KEY}"
           fi
@@ -67,6 +65,13 @@ jobs:
 
       - name: Install tailor
         run: composer global require typo3/tailor:2.1.0 --prefer-dist --no-progress
+
+      # TER shows support.docs of the uploaded composer.json as "Extension Manual".
+      # Only changes the copy that is uploaded, not the file in the repository.
+      - name: Use TER tracking for the docs link
+        run: |
+          jq --indent 2 '(.support.docs // empty) |= if startswith("https://b13.com/") then sub("utm_source=packagist"; "utm_source=ter") else . end' composer.json > "${RUNNER_TEMP}/composer.json"
+          mv "${RUNNER_TEMP}/composer.json" composer.json
 
       - name: Publish to TER
         env:
