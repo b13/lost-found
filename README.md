@@ -189,9 +189,12 @@ minimal; tighten `retentionDays` further if your privacy policy requires it.
 
 ## Related Extensions
 
-- **[View Tracker](https://github.com/b13/view-tracker)**—counts page views with a
+- **[View Tracker](https://b13.com/typo3-extensions/view-tracker?utm_source=readme&utm_medium=referral&utm_campaign=lost-found)**—counts page views with a
   cache-safe tracking pixel. Where Lost & Found shows the requests that went
   nowhere, View Tracker shows which pages visitors actually read.
+- **[Redirect Tracker](https://b13.com/typo3-extensions/redirect-tracker?utm_source=readme&utm_medium=referral&utm_campaign=lost-found)**—counts hits on
+  redirects and QR codes. Lost & Found shows which redirects are missing,
+  Redirect Tracker which ones are still used.
 
 ## Security
 
