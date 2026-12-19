@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.0.0] — Unreleased
+## [1.0.0] — 2026-12-19
 
 First release. Supports TYPO3 v13.4 and v14 on PHP 8.2 or later.
 
