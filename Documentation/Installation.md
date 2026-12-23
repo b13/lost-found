@@ -24,6 +24,7 @@ while editing do not show up in the list.
 Administrators see the **Lost & Found** module under **Link Management**
 right away. For everybody else, add the module to the backend user group:
 *Backend Users → Backend User Groups → Access Lists → Modules → Lost & Found*.
+Since v14.1, also allow the parent module *Link Management*.
 
 Editors see the 404 data of the sites whose root page is inside their web
 mounts and can ignore, restore, delete, and export those entries.

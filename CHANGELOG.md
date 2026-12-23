@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Link Management group keeps its icon and place.** Since TYPO3 v14.1
+  the core provides this module group. The extension no longer replaces it, so
+  the group shows the core icon again and sits under *Sites*. Editors need
+  access to *Link Management* to see the module there.
+
 ## [1.0.0] — 2026-12-19
 
 First release. Supports TYPO3 v13.4 and v14 on PHP 8.2 or later.

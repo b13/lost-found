@@ -9,8 +9,4 @@ return [
         'provider' => SvgIconProvider::class,
         'source' => 'EXT:lost_found/Resources/Public/Icons/Extension.svg',
     ],
-    'module-link-management' => [
-        'provider' => SvgIconProvider::class,
-        'source' => 'EXT:lost_found/Resources/Public/Icons/LinkManagement.svg',
-    ],
 ];
