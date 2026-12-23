@@ -1,8 +1,8 @@
 # Backend Module
 
-The module lives under **Link Management → Lost & Found**. In v14 it sits
-next to the core Redirects module; in v13 the extension registers the
-*Link Management* group itself.
+The module lives under **Link Management → Lost & Found**. Since v14.1
+the core provides this group under *Sites*; in older versions the extension
+registers it itself.
 
 ![The Lost & Found module under Link Management: period buttons (All, 24 hours, 7 days, 30 days), filters for site, referrer, date range, minimum hits, traffic type and entries per page, and the list of broken URLs of both sites, sorted by hits, with the number of distinct referrers and when each URL was first and last seen.](Images/module-list.png)
 
