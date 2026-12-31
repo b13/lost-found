@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] — 2026-12-31
+
+### Changed
+
+- **Footer link in line with our other extensions.** The b13 link in the footer
+  of the backend module now follows the same scheme as in all b13 extensions.
+
 ## [1.0.1] — 2026-12-23
 
 ### Fixed
